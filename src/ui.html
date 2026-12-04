@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nuace-db</title>
+<style>
+:root {
+  --cloth: #1d2742;      /* indigo-dyed ground */
+  --cloth-deep: #161e35;
+  --cloth-raised: #24304f;
+  --seam: #33406a;
+  --linen: #ece7dc;      /* text */
+  --linen-dim: #a9a6a0;
+  --undyed: #bdb6a6;     /* human edits */
+  --warp: #5a6585;       /* git base */
+  --serif: "Iowan Old Style", "Charter", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--cloth); color: var(--linen); font: 15px/1.5 var(--serif);
+  display: grid; grid-template-rows: auto 1fr auto; height: 100vh; overflow: hidden;
+  /* faint twill: the cloth everything is woven into */
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.018) 0 2px, transparent 2px 6px);
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--linen); outline-offset: 2px; border-radius: 3px; }
+
+header { display: flex; align-items: baseline; gap: 28px; padding: 14px 24px 12px; border-bottom: 1px solid var(--seam); }
+header h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: .01em; }
+header h1 small { font-weight: 400; color: var(--linen-dim); font-size: 15px; margin-left: 10px; }
+.stats { color: var(--linen-dim); font-size: 14px; display: flex; gap: 18px; }
+.stats b { color: var(--linen); font-weight: 600; }
+.search { margin-left: auto; }
+.search input { background: var(--cloth-deep); border: 1px solid var(--seam); border-radius: 6px; padding: 6px 10px; width: 260px; }
+.search input::placeholder { color: var(--linen-dim); }
+
+main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 380px; min-height: 0; }
+aside, .reader { overflow: auto; min-height: 0; }
+aside { border-right: 1px solid var(--seam); padding: 16px 0; }
+aside h2, .reader h2 { font-size: 13px; font-weight: 600; color: var(--linen-dim); margin: 0 20px 8px; letter-spacing: .02em; }
+.reader h2 { margin: 0 0 8px; }
+.thread { display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: start; width: 100%; text-align: left; background: none; border: 0; padding: 9px 20px; cursor: pointer; }
+.thread:hover { background: var(--cloth-raised); }
+.thread[aria-pressed="true"] { background: var(--cloth-raised); box-shadow: inset 3px 0 0 var(--dye); }
+.skein { width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; background: var(--dye);
+  box-shadow: inset -2px -2px 0 rgba(0,0,0,.25), inset 2px 2px 0 rgba(255,255,255,.18); }
+.thread .t { display: block; line-height: 1.3; }
+.thread .m { display: block; font-size: 13px; color: var(--linen-dim); }
+.files { margin-top: 18px; }
+.file { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 5px 20px; font: 13px/1.4 var(--mono); color: var(--linen-dim); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file:hover { color: var(--linen); }
+.file[aria-current="true"] { color: var(--linen); background: var(--cloth-raised); }
+
+.cloth { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--seam); }
+.cloth-head { display: flex; align-items: baseline; gap: 14px; padding: 14px 24px 10px; }
+.cloth-head .path { font: 15px var(--mono); }
+.cloth-head .moment { color: var(--linen-dim); font-size: 14px; }
+.code { flex: 1; overflow: auto; margin: 0; padding: 4px 0 24px; list-style: none; font: 13.5px/1.62 var(--mono); counter-reset: ln; }
+.code li { display: grid; grid-template-columns: 6px 52px 1fr; cursor: pointer; }
+.code li:hover { background: rgba(255,255,255,.035); }
+.code li.sel { background: rgba(255,255,255,.07); }
+.code li.dim { opacity: .38; }
+.stitch { background: var(--dye, transparent); }
+.code li[data-kind="human"] .stitch { background: var(--undyed); }
+.code li[data-kind="base"] .stitch { background: repeating-linear-gradient(180deg, var(--warp) 0 4px, transparent 4px 7px); }
+.ln { color: #6f7896; text-align: right; padding-right: 16px; user-select: none; }
+.ln::before { counter-increment: ln; content: counter(ln); }
+.src { white-space: pre; padding-right: 24px; }
+.code li.fresh .src { animation: dye 1.4s ease-out; }
+@keyframes dye { from { background: color-mix(in srgb, var(--dye, var(--undyed)) 45%, transparent); } to { background: transparent; } }
+
+.reader { padding: 16px 0 24px; }
+.reader section { padding: 0 20px; }
+.card { border-left: 3px solid var(--dye, var(--undyed)); padding: 2px 0 2px 14px; margin: 6px 0 18px; }
+.card h3 { margin: 0 0 2px; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.card .meta { font-size: 13px; color: var(--linen-dim); }
+.card .meta code, .msg code { font: 12px var(--mono); }
+.said { margin: 12px 0 0; }
+.said dt { font-size: 13px; color: var(--linen-dim); }
+.said dd { margin: 2px 0 10px; white-space: pre-wrap; }
+.msg { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.msg .who { font-size: 13px; color: var(--linen-dim); }
+.msg p { margin: 3px 0 0; white-space: pre-wrap; }
+.msg.edit { color: var(--linen-dim); font-size: 14px; }
+.msg.edit button { background: none; border: 0; padding: 0; color: var(--linen); text-decoration: underline; text-decoration-color: var(--seam); cursor: pointer; font: 13px var(--mono); }
+.empty { color: var(--linen-dim); padding: 0 20px; }
+.empty code { font: 13px var(--mono); color: var(--linen); }
+.jump { margin-top: 4px; background: var(--cloth-raised); border: 1px solid var(--seam); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 14px; }
+
+footer { border-top: 1px solid var(--seam); background: var(--cloth-deep); padding: 12px 24px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; }
+.play { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--seam); background: var(--cloth-raised); cursor: pointer; font-size: 14px; }
+.loom { position: relative; height: 54px; }
+.warp { position: absolute; inset: 0 0 14px; display: flex; gap: 2px; align-items: stretch; }
+.pick { flex: 1 1 0; min-width: 2px; max-width: 26px; border: 0; padding: 0; background: var(--dye, var(--undyed)); border-radius: 2px; cursor: pointer; opacity: .5; transition: opacity .15s, transform .15s; }
+.pick[data-kind="base"] { background: var(--warp); }
+.pick.this-file { opacity: 1; }
+.pick.future { opacity: .14; }
+.pick.now { transform: scaleY(1.18); box-shadow: 0 0 0 2px var(--linen); }
+.knots { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; display: flex; gap: 2px; pointer-events: none; }
+.knots span { flex: 1 1 0; max-width: 26px; min-width: 2px; position: relative; }
+.knots span.commit::after { content: ""; position: absolute; left: 50%; top: 3px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--linen); }
+.when { font-size: 13px; color: var(--linen-dim); min-width: 190px; text-align: right; }
+.when b { display: block; color: var(--linen); font-weight: 600; font-size: 14px; }
+
+@media (max-width: 1100px) { main { grid-template-columns: 220px minmax(0,1fr); } .reader { display: none; } main.reading .reader { display: block; position: fixed; inset: 60px 0 96px auto; width: min(380px, 92vw); background: var(--cloth-deep); border-left: 1px solid var(--seam); } }
+@media (max-width: 720px) { main { grid-template-columns: 1fr; } aside { display: none; } .search input { width: 150px; } .stats { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>nuace-db<small id="repo"></small></h1>
+  <div class="stats" id="stats"></div>
+  <label class="search"><span hidden>Search conversations</span><input id="q" type="search" placeholder="Search every conversation" autocomplete="off"></label>
+</header>
+<main id="main">
+  <aside>
+    <h2>Threads</h2>
+    <div id="threads"></div>
+    <div class="files"><h2>Files</h2><div id="files"></div></div>
+  </aside>
+  <div class="cloth">
+    <div class="cloth-head"><span class="path" id="path"></span><span class="moment" id="moment"></span></div>
+    <ol class="code" id="code" aria-label="File contents, each line marked by the thread that wrote it"></ol>
+  </div>
+  <div class="reader" id="reader" aria-live="polite"></div>
+</main>
+<footer>
+  <button class="play" id="play" aria-label="Replay this file's history">▶</button>
+  <div class="loom" id="loom" aria-label="Every recorded edit, oldest to newest"><div class="warp" id="warp"></div><div class="knots" id="knots"></div></div>
+  <div class="when" id="when"></div>
+</footer>
+<script>
+const DYES = ["#c9503f", "#d6a531", "#5e93cf", "#7fa66a", "#c3628f", "#4fa6a0", "#a77bc9", "#d9804a"];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const shortId = (id) => { const [p, c] = String(id).split("."); return `${p.slice(0, 6)}.${c}`; };
+let S = null, file = null, at = -1, focusThread = null, selLine = null, view = null, timer = null;
+
+const dye = (d) => (d && d.kind === "agent" && S.tmap[d.thread]?.color) || "";
+const thread = (id) => S.tmap[id] || { title: "Untitled session", color: "var(--undyed)", agent: "agent", created: 0 };
+
+async function api(path) {
+  const r = await fetch(path);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+async function boot() {
+  S = await api("/api/state");
+  S.tmap = {};
+  S.threads.forEach((t, i) => { t.color = DYES[i % DYES.length]; S.tmap[t.id] = t; });
+  S.byId = Object.fromEntries(S.deltas.map((d, i) => [d.id, Object.assign(d, { i })]));
+  $("repo").textContent = S.repo;
+  const agentEdits = S.deltas.filter((d) => d.kind === "agent").length;
+  $("stats").innerHTML = `<span><b>${S.threads.length}</b> threads</span><span><b>${S.deltas.length}</b> deltas</span><span><b>${agentEdits}</b> by agents</span><span><b>${S.commits.length}</b> commits</span>`;
+  renderThreads(); renderFiles(); renderLoom();
+  if (!S.deltas.length) {
+    $("reader").innerHTML = `<p class="empty">Nothing recorded yet. Run <code>nuace-db init</code> in this repo, start an agent session, and let it edit a file. Every edit shows up here as a stitch.</p>`;
+    return;
+  }
+  await openFile(S.deltas[S.deltas.length - 1].file);
+  overview();
+}
+
+function renderThreads() {
+  $("threads").innerHTML = S.threads.slice().reverse().map((t) => {
+    const n = S.deltas.filter((d) => d.thread === t.id && d.kind === "agent").length;
+    return `<button class="thread" style="--dye:${t.color}" data-id="${esc(t.id)}" aria-pressed="${focusThread === t.id}">
+      <span class="skein"></span><span><span class="t">${esc(t.title || "Untitled session")}</span><span class="m">${n} edit${n === 1 ? "" : "s"}, ${esc(utc(t.created))}</span></span></button>`;
+  }).join("") || `<p class="empty">No agent sessions yet.</p>`;
+  for (const b of $("threads").querySelectorAll(".thread")) b.onclick = () => toggleThread(b.dataset.id);
+}
+
+function renderFiles() {
+  $("files").innerHTML = S.files.map((f) => `<button class="file" data-f="${esc(f)}" aria-current="${f === file}" title="${esc(f)}">${esc(f)}</button>`).join("");
+  for (const b of $("files").querySelectorAll(".file")) b.onclick = () => { at = -1; selLine = null; openFile(b.dataset.f); };
+}
+
+function renderLoom() {
+  const commitAfter = new Set();
+  for (const c of S.commits) {
+    let last = -1;
+    S.deltas.forEach((d, i) => { if (d.ts <= c.ts) last = i; });
+    if (last >= 0) commitAfter.add(last);
+  }
+  $("warp").innerHTML = S.deltas.map((d, i) =>
+    `<button class="pick" data-i="${i}" data-kind="${d.kind}" style="--dye:${dye(d) || "var(--undyed)"}" title="${esc(`${d.kind} edit to ${d.file}, ${d.when}`)}" aria-label="${esc(`${d.kind} edit to ${d.file}`)}"></button>`).join("");
+  $("knots").innerHTML = S.deltas.map((_, i) => `<span class="${commitAfter.has(i) ? "commit" : ""}"></span>`).join("");
+  for (const p of $("warp").querySelectorAll(".pick")) p.onclick = () => travel(+p.dataset.i);
+  paintLoom();
+}
+
+function paintLoom() {
+  const now = at < 0 ? S.deltas.length - 1 : at;
+  $("warp").querySelectorAll(".pick").forEach((p, i) => {
+    p.classList.toggle("this-file", S.deltas[i].file === file);
+    p.classList.toggle("future", i > now);
+    p.classList.toggle("now", at >= 0 && i === at);
+  });
+  const d = at >= 0 ? S.deltas[at] : null;
+  $("when").innerHTML = d ? `<b>${esc(d.kind === "agent" ? thread(d.thread).title : d.kind === "human" ? "Edited by hand" : "Imported from git")}</b>${esc(d.when)}` : `<b>Now</b>latest version`;
+  $("moment").textContent = d ? `as it was after delta ${shortId(d.id)}` : "";
+}
+
+async function openFile(f, fresh) {
+  file = f;
+  const atId = at >= 0 ? S.deltas[at].id : "";
+  view = await api(`/api/file?path=${encodeURIComponent(f)}&at=${encodeURIComponent(atId)}`);
+  $("path").textContent = f;
+  $("code").innerHTML = view.lines.map((l, n) => {
+    const d = l.delta ? S.byId[l.delta] || l : null;
+    const color = d ? dye(d) : "";
+    const cls = [focusThread && (!d || d.thread !== focusThread) ? "dim" : "", fresh && l.delta === fresh ? "fresh" : "", selLine === n ? "sel" : ""].join(" ");
+    return `<li class="${cls}" data-n="${n}" data-kind="${l.kind || ""}" style="${color ? `--dye:${color}` : ""}" tabindex="0"><span class="stitch"></span><span class="ln"></span><span class="src">${esc(l.text) || " "}</span></li>`;
+  }).join("");
+  for (const li of $("code").querySelectorAll("li")) {
+    li.onclick = () => explainLine(+li.dataset.n);
+    li.onkeydown = (e) => { if (e.key === "Enter") explainLine(+li.dataset.n); };
+  }
+  renderFiles(); paintLoom();
+}
+
+function context(d, role) {
+  return S.messages.filter((m) => m.thread === d.thread && m.role === role && m.ts <= d.ts).pop();
+}
+
+function explainLine(n) {
+  selLine = n;
+  $("code").querySelectorAll("li").forEach((li) => li.classList.toggle("sel", +li.dataset.n === n));
+  const l = view.lines[n];
+  const d = l.delta && S.byId[l.delta];
+  $("main").classList.add("reading");
+  if (!d) { $("reader").innerHTML = `<section><p class="empty">Line ${n + 1} is blank or hasn't been recorded yet.</p></section>`; return; }
+  let html = `<section><h2>Line ${n + 1}</h2>`;
+  if (d.kind === "agent") {
+    const t = thread(d.thread), p = context(d, "user"), r = context(d, "assistant");
+    html += `<div class="card" style="--dye:${t.color}"><h3>${esc(t.title || "Untitled session")}</h3>
+      <div class="meta">${esc(d.tool)} by ${esc(t.agent || "agent")}, ${esc(d.when)}, delta <code>${esc(shortId(d.id))}</code></div>
+      <dl class="said">${p ? `<dt>You asked</dt><dd>${esc(p.text)}</dd>` : ""}${r ? `<dt>The agent said</dt><dd>${esc(r.text)}</dd>` : ""}</dl></div>`;
+  } else {
+    html += `<div class="card"><h3>${d.kind === "human" ? "Edited by hand" : "Already in git"}</h3><div class="meta">${esc(d.when)}, delta <code>${esc(shortId(d.id))}</code></div></div>`;
+  }
+  html += `<button class="jump" id="jump">Show the file at this moment</button></section>`;
+  $("reader").innerHTML = html;
+  $("jump").onclick = () => travel(d.i);
+}
+
+function overview() {
+  const recent = S.deltas.slice(-8).reverse();
+  $("reader").innerHTML = `<section><h2>Latest edits</h2>${recent.map((d) => `<div class="msg edit">${esc(d.kind === "agent" ? thread(d.thread).title : d.kind === "human" ? "By hand" : "From git")}<br><button data-i="${d.i}">${esc(d.file)}</button> ${esc(d.when)}</div>`).join("")}
+    <p class="empty" style="padding:14px 0 0">Click any line to see the conversation that wrote it. Click the strip below, or use the arrow keys, to watch the file being made.</p></section>`;
+  wireEdits();
+}
+
+function toggleThread(id) {
+  focusThread = focusThread === id ? null : id;
+  renderThreads();
+  openFile(file);
+  if (!focusThread) return overview();
+  const t = thread(id);
+  const items = [
+    ...S.messages.filter((m) => m.thread === id).map((m) => ({ ts: m.ts, o: 0, html: `<div class="msg"><div class="who">${m.role === "user" ? "You" : "Agent"}</div><p>${esc(m.text)}</p></div>` })),
+    ...S.deltas.filter((d) => d.thread === id && d.kind === "agent").map((d) => ({ ts: d.ts, o: 1, html: `<div class="msg edit">${esc(d.tool)} <button data-i="${d.i}">${esc(d.file)}</button></div>` })),
+  ].sort((a, b) => a.ts - b.ts || a.o - b.o);
+  $("main").classList.add("reading");
+  $("reader").innerHTML = `<section><div class="card" style="--dye:${t.color}"><h3>${esc(t.title || "Untitled session")}</h3><div class="meta">${esc(t.agent)}, started ${esc(utc(t.created))}</div></div>${items.map((x) => x.html).join("")}</section>`;
+  wireEdits();
+}
+
+const utc = (s) => new Date(s * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+function wireEdits() {
+  for (const b of $("reader").querySelectorAll("button[data-i]")) b.onclick = () => travel(+b.dataset.i);
+}
+
+async function travel(i) {
+  at = i >= S.deltas.length - 1 ? -1 : i;
+  const d = S.deltas[i];
+  await openFile(d.file, d.id);
+}
+
+function play() {
+  if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶"; return; }
+  const steps = S.deltas.map((d, i) => (d.file === file ? i : -1)).filter((i) => i >= 0);
+  if (!steps.length) return;
+  let k = 0;
+  $("play").textContent = "❚❚";
+  const step = () => {
+    if (k >= steps.length) { clearInterval(timer); timer = null; $("play").textContent = "▶"; return; }
+    travel(steps[k++]);
+  };
+  step();
+  timer = setInterval(step, 900);
+}
+
+$("play").onclick = play;
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || !S?.deltas.length) return;
+  const cur = at < 0 ? S.deltas.length - 1 : at;
+  if (e.key === "ArrowLeft") { e.preventDefault(); travel(Math.max(0, cur - 1)); }
+  if (e.key === "ArrowRight") { e.preventDefault(); travel(Math.min(S.deltas.length - 1, cur + 1)); }
+  if (e.key === "Escape") { focusThread = null; selLine = null; renderThreads(); $("main").classList.remove("reading"); overview(); openFile(file); }
+});
+$("q").oninput = () => {
+  const terms = $("q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return overview();
+  const hits = S.messages.filter((m) => terms.every((t) => m.text.toLowerCase().includes(t)));
+  $("main").classList.add("reading");
+  $("reader").innerHTML = `<section><h2>${hits.length} match${hits.length === 1 ? "" : "es"}</h2>${hits.map((m) => {
+    const t = thread(m.thread);
+    return `<div class="msg" style="border-left:3px solid ${t.color};padding-left:12px"><div class="who">${esc(t.title)}, ${m.role === "user" ? "you" : "agent"}</div><p>${esc(m.text.slice(0, 400))}</p></div>`;
+  }).join("") || `<p class="empty">Nothing matches. Try fewer words.</p>`}</section>`;
+};
+
+boot().catch((e) => { $("reader").innerHTML = `<p class="empty">Couldn't load the history: ${esc(e.message)}</p>`; });
+</script>
+</body>
+</html>
