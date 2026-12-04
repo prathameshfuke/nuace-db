@@ -13,6 +13,7 @@ case "$(uname -s)-$(uname -m)" in
 esac
 
 mkdir -p "$BIN_DIR"
+rm -f "$BIN_DIR/nuace-db" # macOS kills a signed binary that was overwritten in place
 curl -fsSL "https://github.com/$REPO/releases/latest/download/nuace-db-$TARGET.tar.gz" | tar -xz -C "$BIN_DIR" nuace-db
 echo "Installed $BIN_DIR/nuace-db. Run 'nuace-db init' inside a repo."
 case ":$PATH:" in *":$BIN_DIR:"*) ;; *) echo "Note: add $BIN_DIR to your PATH." ;; esac
