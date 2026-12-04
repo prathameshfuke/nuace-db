@@ -31,6 +31,8 @@ button, input, select { font: inherit; color: inherit; }
 header { display: flex; align-items: baseline; gap: 28px; padding: 14px 24px 12px; border-bottom: 1px solid var(--seam); }
 header h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: .01em; }
 header h1 small { font-weight: 400; color: var(--linen-dim); font-size: 15px; margin-left: 10px; }
+header h1 #home { font-size: 15px; font-weight: 400; color: var(--linen-dim); margin-right: 18px; text-decoration: none; }
+header h1 #home:hover { color: var(--linen); }
 .stats { color: var(--linen-dim); font-size: 14px; display: flex; gap: 18px; }
 .stats b { color: var(--linen); font-weight: 600; }
 .search { margin-left: auto; }
@@ -112,7 +114,7 @@ footer { border-top: 1px solid var(--seam); background: var(--cloth-deep); paddi
 </head>
 <body>
 <header>
-  <h1>nuace-db<small id="repo"></small></h1>
+  <h1><a id="home" href="/" hidden>Repositories</a>nuace-db<small id="repo"></small></h1>
   <div class="stats" id="stats"></div>
   <label class="search"><span hidden>Search conversations</span><input id="q" type="search" placeholder="Search every conversation" autocomplete="off"></label>
 </header>
@@ -150,8 +152,8 @@ async function api(path) {
   return j;
 }
 
-async function boot() {
-  S = await api("/api/state");
+function load(state) {
+  S = state;
   S.tmap = {};
   S.threads.forEach((t, i) => { t.color = DYES[i % DYES.length]; S.tmap[t.id] = t; });
   S.byId = Object.fromEntries(S.deltas.map((d, i) => [d.id, Object.assign(d, { i })]));
@@ -159,6 +161,10 @@ async function boot() {
   const agentEdits = S.deltas.filter((d) => d.kind === "agent").length;
   $("stats").innerHTML = `<span><b>${S.threads.length}</b> threads</span><span><b>${S.deltas.length}</b> deltas</span><span><b>${agentEdits}</b> by agents</span><span><b>${S.commits.length}</b> commits</span>`;
   renderThreads(); renderFiles(); renderLoom();
+}
+
+async function boot() {
+  load(await api("api/state"));
   if (!S.deltas.length) {
     $("reader").innerHTML = `<p class="empty">Nothing recorded yet. Run <code>nuace-db init</code> in this repo, start an agent session, and let it edit a file. Every edit shows up here as a stitch.</p>`;
     return;
@@ -166,6 +172,18 @@ async function boot() {
   await openFile(S.deltas[S.deltas.length - 1].file);
   overview();
 }
+
+// Live: pick up edits while an agent works. Paused during a replay so the view doesn't jump.
+async function refresh() {
+  if (!S || at >= 0 || timer) return;
+  const next = await api("api/state").catch(() => null);
+  if (!next || (next.deltas.length === S.deltas.length && next.messages.length === S.messages.length)) return;
+  const newest = next.deltas[next.deltas.length - 1];
+  load(next);
+  if (newest) await openFile(file || newest.file, newest.id);
+  if (!$("main").classList.contains("reading")) overview();
+}
+setInterval(refresh, 2000);
 
 function renderThreads() {
   $("threads").innerHTML = S.threads.slice().reverse().map((t) => {
@@ -210,7 +228,7 @@ function paintLoom() {
 async function openFile(f, fresh) {
   file = f;
   const atId = at >= 0 ? S.deltas[at].id : "";
-  view = await api(`/api/file?path=${encodeURIComponent(f)}&at=${encodeURIComponent(atId)}`);
+  view = await api(`api/file?path=${encodeURIComponent(f)}&at=${encodeURIComponent(atId)}`);
   $("path").textContent = f;
   $("code").innerHTML = view.lines.map((l, n) => {
     const d = l.delta ? S.byId[l.delta] || l : null;
@@ -316,6 +334,7 @@ $("q").oninput = () => {
   }).join("") || `<p class="empty">Nothing matches. Try fewer words.</p>`}</section>`;
 };
 
+if (location.pathname.startsWith("/r/")) $("home").hidden = false; // inside the desktop app
 boot().catch((e) => { $("reader").innerHTML = `<p class="empty">Couldn't load the history: ${esc(e.message)}</p>`; });
 </script>
 </body>

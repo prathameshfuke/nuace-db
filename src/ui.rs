@@ -8,7 +8,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::Path;
 use std::process::Command;
 
-const PAGE: &str = include_str!("ui.html");
+pub const PAGE: &str = include_str!("ui.html");
 
 pub fn serve(root: &Path, port: u16, open: bool) -> io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", port))?;
@@ -54,14 +54,12 @@ fn handle(root: &Path, port: u16, mut stream: TcpStream) -> io::Result<()> {
     }
     let target = request.split_whitespace().nth(1).unwrap_or("/");
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    let param = |k: &str| {
-        query.split('&').filter_map(|kv| kv.split_once('=')).find(|(key, _)| *key == k).map(|(_, v)| decode(v))
-    };
     let result = match path {
         "/" => return respond(&mut stream, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes()),
-        "/api/state" => state(root),
-        "/api/file" => file(root, &param("path").unwrap_or_default(), param("at").as_deref()),
-        _ => return respond(&mut stream, "404 Not Found", "text/plain", b"not found"),
+        p => match api(root, p.trim_start_matches('/'), query) {
+            Some(r) => r,
+            None => return respond(&mut stream, "404 Not Found", "text/plain", b"not found"),
+        },
     };
     match result {
         Ok(v) => respond(&mut stream, "200 OK", "application/json", v.to_string().as_bytes()),
@@ -70,6 +68,19 @@ fn handle(root: &Path, port: u16, mut stream: TcpStream) -> io::Result<()> {
             respond(&mut stream, "400 Bad Request", "application/json", body.as_bytes())
         }
     }
+}
+
+/// One API request, whatever carries it: the HTTP server above or the desktop app's protocol.
+/// `path` is relative ("api/state"); `None` means no such route.
+pub fn api(root: &Path, path: &str, query: &str) -> Option<io::Result<Value>> {
+    let param = |k: &str| {
+        query.split('&').filter_map(|kv| kv.split_once('=')).find(|(key, _)| *key == k).map(|(_, v)| decode(v))
+    };
+    Some(match path {
+        "api/state" => state(root),
+        "api/file" => file(root, &param("path").unwrap_or_default(), param("at").as_deref()),
+        _ => return None,
+    })
 }
 
 fn respond(stream: &mut TcpStream, status: &str, kind: &str, body: &[u8]) -> io::Result<()> {
