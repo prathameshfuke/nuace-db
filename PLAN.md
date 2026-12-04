@@ -37,7 +37,7 @@ descriptions and CRDT research (Eg-walker / Fugue via Loro). No Zed code is used
 - [x] MCP server
 - [x] UI: timeline, replay, provenance
 - [x] Landing page + README visuals
-- [ ] End-to-end check script, release workflow green, tag v0.2.0
+- [x] End-to-end check script, release workflow green, released v0.2.2
 
 ## Rules
 - Commits authored as Prathamesh Phuke (repo-local config). No AI attribution anywhere.
