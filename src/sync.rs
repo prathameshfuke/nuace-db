@@ -36,7 +36,8 @@ pub fn sync(root: &Path) -> io::Result<()> {
     let head = if unchanged {
         parents[0].clone()
     } else {
-        let mut args = vec!["commit-tree", tree, "-m", "nuace-db sync"];
+        // internal bookkeeping commit: its own identity, so sync works where git has no user.name set
+        let mut args = vec!["-c", "user.name=nuace-db", "-c", "user.email=nuace-db@localhost", "commit-tree", tree, "-m", "nuace-db sync"];
         for p in &parents {
             args.extend(["-p", p.as_str()]);
         }
