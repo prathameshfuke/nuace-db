@@ -446,7 +446,7 @@ pub mod tests {
         git(&dir, &["init", "-q"]).unwrap();
         git(&dir, &["config", "user.email", "test@example.com"]).unwrap();
         git(&dir, &["config", "user.name", "Test"]).unwrap();
-        fs::canonicalize(&dir).unwrap()
+        crate::canon(&dir).unwrap()
     }
 
     #[test]

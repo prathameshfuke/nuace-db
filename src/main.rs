@@ -136,16 +136,25 @@ pub fn git_bytes(dir: &Path, args: &[&str], input: &[u8]) -> io::Result<Vec<u8>>
     Ok(out.stdout)
 }
 
+/// `fs::canonicalize` without Windows' `\\?\` prefix, which git can't read.
+pub fn canon(p: impl AsRef<Path>) -> io::Result<PathBuf> {
+    let p = fs::canonicalize(p)?;
+    match p.to_str().and_then(|s| s.strip_prefix(r"\\?\")) {
+        Some(s) if !s.starts_with("UNC\\") => Ok(PathBuf::from(s)),
+        _ => Ok(p),
+    }
+}
+
 pub fn repo_root(dir: &Path) -> io::Result<PathBuf> {
-    fs::canonicalize(git(dir, &["rev-parse", "--show-toplevel"])?.trim())
+    canon(git(dir, &["rev-parse", "--show-toplevel"])?.trim())
 }
 
 /// `p` relative to `root`, with '/' separators. Works for files that don't exist yet.
 pub fn rel_path(root: &Path, p: &Path) -> String {
-    let abs = fs::canonicalize(p)
+    let abs = canon(p)
         .or_else(|_| {
             let parent = p.parent().ok_or_else(|| io::Error::other("no parent"))?;
-            Ok::<_, io::Error>(fs::canonicalize(parent)?.join(p.file_name().unwrap_or_default()))
+            Ok::<_, io::Error>(canon(parent)?.join(p.file_name().unwrap_or_default()))
         })
         .unwrap_or_else(|_| p.to_path_buf());
     abs.strip_prefix(root).unwrap_or(&abs).to_string_lossy().replace('\\', "/")
