@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nuace-db: git blame tells you who. git why tells you why.</title>
+<meta name="description" content="Open-source version control for the work between commits. nuace-db records the prompt and reasoning behind every line an AI agent writes, and keeps it inside your git repo.">
+<style>
+:root {
+  --cloth: #1d2742; --cloth-deep: #161e35; --cloth-raised: #24304f; --seam: #33406a;
+  --linen: #ece7dc; --linen-dim: #a9a6a0; --warp: #5a6585;
+  --madder: #c9503f; --weld: #d6a531; --woad: #5e93cf;
+  --serif: "Iowan Old Style", "Charter", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--cloth); }
+body {
+  margin: 0; color: var(--linen); font: 18px/1.6 var(--serif);
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.018) 0 2px, transparent 2px 6px);
+}
+a { color: inherit; text-decoration-color: var(--warp); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--linen); }
+:focus-visible { outline: 2px solid var(--linen); outline-offset: 3px; border-radius: 3px; }
+code, pre { font-family: var(--mono); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+nav { display: flex; align-items: baseline; gap: 24px; padding: 22px 0; }
+nav .mark { font-size: 22px; font-weight: 600; text-decoration: none; }
+nav .links { margin-left: auto; display: flex; gap: 22px; font-size: 16px; color: var(--linen-dim); }
+
+.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: start; padding: 56px 0 88px; }
+h1 { font-size: clamp(38px, 5vw, 60px); line-height: 1.06; font-weight: 600; letter-spacing: -.01em; margin: 0 0 24px; }
+h1 span { display: block; color: var(--linen-dim); font-weight: 400; }
+.lede { font-size: 20px; color: var(--linen); max-width: 30em; margin: 0 0 32px; }
+.install { display: flex; align-items: stretch; border: 1px solid var(--seam); border-radius: 8px; background: var(--cloth-deep); max-width: 100%; }
+.install pre { margin: 0; padding: 13px 16px; font-size: 13.5px; overflow-x: auto; flex: 1; min-width: 0; }
+.install button { border: 0; border-left: 1px solid var(--seam); background: var(--cloth-raised); color: var(--linen); font: 15px var(--serif); padding: 0 18px; cursor: pointer; border-radius: 0 8px 8px 0; }
+.install button:hover { background: var(--seam); }
+.alt { font-size: 15px; color: var(--linen-dim); margin-top: 12px; overflow-wrap: anywhere; }
+
+/* the loom: real recorded history, line by line */
+.loom { border: 1px solid var(--seam); border-radius: 12px; background: var(--cloth-deep); overflow: hidden; }
+.loom header { display: flex; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--seam); font-size: 14px; color: var(--linen-dim); }
+.loom header code { color: var(--linen); font-size: 13.5px; }
+.code { margin: 0; padding: 10px 0; list-style: none; font: 13.5px/1.75 var(--mono); overflow-x: auto; }
+.code button { display: grid; grid-template-columns: 5px 40px auto; width: 100%; min-width: max-content; text-align: left; background: none; border: 0; padding: 0 18px 0 0; color: var(--linen); font: inherit; cursor: pointer; }
+.code button:hover, .code button[aria-pressed="true"] { background: var(--cloth-raised); }
+.code .dye { background: var(--c, var(--cloth-deep)); position: sticky; left: 0; }
+.code .dye.base { background: repeating-linear-gradient(180deg, var(--warp) 0 3px, var(--cloth-deep) 3px 6px); }
+/* stripe and number stay put while long lines scroll sideways */
+.code .n { color: #6f7896; text-align: right; padding-right: 16px; user-select: none; position: sticky; left: 5px; background: var(--cloth-deep); }
+.code button:hover .n, .code button[aria-pressed="true"] .n { background: var(--cloth-raised); }
+.code .src { white-space: pre; }
+.why { border-top: 1px solid var(--seam); padding: 18px 22px 22px; min-height: 236px; font-size: 16px; }
+.why .head { border-left: 4px solid var(--c); padding-left: 16px; }
+.why h3 { margin: 0 0 2px; font-size: 20px; line-height: 1.3; font-weight: 600; }
+.why .meta { color: var(--linen-dim); font-size: 14px; }
+.why dl { margin: 12px 0 0; }
+.why dt { color: var(--linen-dim); font-size: 14px; margin-top: 10px; }
+.why dd { margin: 2px 0 0; }
+.why .hint { color: var(--linen-dim); }
+
+section.band { padding: 80px 0; border-top: 1px solid var(--seam); }
+h2 { font-size: 32px; line-height: 1.2; font-weight: 600; margin: 0 0 18px; max-width: 22em; }
+.prose { max-width: 36em; color: var(--linen); }
+.prose p { margin: 0 0 16px; }
+.diagram { display: block; width: 100%; height: auto; margin-top: 36px; border-radius: 14px; }
+
+.steps { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; counter-reset: s; }
+.steps li { counter-increment: s; }
+.steps li::before { content: counter(s); display: block; font-size: 44px; line-height: 1; color: var(--linen-dim); margin-bottom: 12px; }
+.steps h3 { margin: 0 0 6px; font-size: 21px; font-weight: 600; }
+.steps p { margin: 0 0 12px; color: var(--linen-dim); font-size: 16.5px; }
+.steps pre { margin: 0; padding: 12px 14px; background: var(--cloth-deep); border: 1px solid var(--seam); border-radius: 8px; font-size: 13px; overflow-x: auto; }
+
+.cmds { display: grid; grid-template-columns: max-content 1fr; gap: 12px 36px; margin: 32px 0 0; max-width: 900px; }
+.cmds dt code { font-size: 14.5px; color: var(--linen); }
+.cmds dd { margin: 0; color: var(--linen-dim); font-size: 17px; }
+
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 36px; }
+.facts h3 { margin: 0 0 6px; font-size: 19px; font-weight: 600; }
+.facts p { margin: 0; color: var(--linen-dim); font-size: 16px; }
+
+footer { border-top: 1px solid var(--seam); padding: 32px 0 48px; color: var(--linen-dim); font-size: 15px; display: flex; gap: 24px; flex-wrap: wrap; }
+
+@media (max-width: 920px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 24px; }
+  .steps, .facts { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .cmds { grid-template-columns: 1fr; gap: 2px; }
+  .cmds dd { margin-bottom: 12px; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 0 18px; }
+  nav .links a:not(:last-child) { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="mark" href="./">nuace-db</a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#commands">Commands</a>
+      <a href="https://github.com/prathameshfuke/nuace-db">GitHub</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <h1>git blame tells you who. <span>git why tells you why.</span></h1>
+      <p class="lede">AI agents write a growing share of your code, and the reasoning behind each line disappears when the chat closes. nuace-db records every edit between commits, with the prompt and the agent's reasoning, and keeps it inside your git repo.</p>
+      <div class="install">
+        <pre id="cmd">curl -fsSL https://raw.githubusercontent.com/prathameshfuke/nuace-db/main/install.sh | sh</pre>
+        <button type="button" id="copy">Copy</button>
+      </div>
+      <p class="alt">Or <code>cargo install --git https://github.com/prathameshfuke/nuace-db</code>. One 2 MB binary for macOS, Linux and Windows.</p>
+    </div>
+
+    <div class="loom" aria-label="Recorded history of src/auth.ts">
+      <header><code>src/auth.ts</code><span>3 agent sessions, 1 hand edit</span></header>
+      <ol class="code" id="code"></ol>
+      <div class="why" id="why" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Version control for the work between commits</h2>
+    <div class="prose">
+      <p>Git stores what changed at each commit. nuace-db stores every step in between: each edit an agent or a person makes becomes a delta with a permanent ID, linked to the conversation that produced it.</p>
+      <p>Deltas live in a CRDT, so a line keeps its history when code around it moves, and parallel histories from teammates merge without conflicts.</p>
+    </div>
+    <img class="diagram" src="how.svg" alt="Agent session, then capture hooks, then the .git/nuace-db store, then refs/nuace/db on your remote, then git why, log, search, the UI and MCP.">
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Set it up in a minute</h2>
+    <ol class="steps">
+      <li>
+        <h3>Install</h3>
+        <p>One binary, no runtime. It only runs when a hook fires.</p>
+        <pre>curl -fsSL …/install.sh | sh</pre>
+      </li>
+      <li>
+        <h3>Turn it on in a repo</h3>
+        <p>Adds Claude Code hooks, a post-commit hook and the <code>git why</code> alias. Commit <code>.claude/settings.json</code> so your team records too.</p>
+        <pre>nuace-db init</pre>
+      </li>
+      <li>
+        <h3>Ask about any line</h3>
+        <p>See the prompt, the reasoning and every edit behind it, or open the visual timeline.</p>
+        <pre>git why src/auth.ts:9</pre>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="commands">
+  <div class="wrap">
+    <h2>Commands</h2>
+    <dl class="cmds">
+      <dt><code>git why &lt;file&gt;:&lt;line&gt;</code></dt><dd>Which conversation wrote a line, and why</dd>
+      <dt><code>nuace-db log [file]</code></dt><dd>Every recorded delta, newest first</dd>
+      <dt><code>nuace-db threads</code></dt><dd>Agent sessions recorded in this repo</dd>
+      <dt><code>nuace-db thread &lt;id&gt;</code></dt><dd>One session: prompts, reasoning and edits in order</dd>
+      <dt><code>nuace-db search &lt;words&gt;</code></dt><dd>Search every conversation</dd>
+      <dt><code>nuace-db show &lt;delta&gt; [file]</code></dt><dd>A file exactly as it was right after a delta</dd>
+      <dt><code>nuace-db ui</code></dt><dd>The visual timeline: replay how a file was made</dd>
+      <dt><code>nuace-db sync</code></dt><dd>Share history through your normal git remote</dd>
+      <dt><code>nuace-db mcp</code></dt><dd>An MCP server, so agents can ask why before they change code</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Light enough to leave on everywhere</h2>
+    <div class="facts">
+      <div><h3>No server</h3><p>History is a single file in <code>.git</code>, shared on <code>refs/nuace/db</code>.</p></div>
+      <div><h3>No lock-in</h3><p>Teammates without nuace-db see a normal git repo.</p></div>
+      <div><h3>Secrets stay out</h3><p>Files your <code>.gitignore</code> excludes are never recorded.</p></div>
+      <div><h3>Open source</h3><p>MIT licensed and written in Rust, on the Loro CRDT.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <span>nuace-db, MIT licensed</span>
+    <a href="https://github.com/prathameshfuke/nuace-db">Source on GitHub</a>
+    <a href="https://github.com/prathameshfuke/nuace-db/issues">Report an issue</a>
+  </footer>
+</div>
+
+<script>
+// Real history recorded by scripts/e2e.sh: three Claude Code sessions and one hand edit on src/auth.ts.
+const T = {
+  auth: { c: "var(--madder)", title: "Login should reject expired tokens instead of letting them through",
+    said: "I'll check the token's expiry before looking up the user, and return 401 so the client knows to refresh." },
+  rate: { c: "var(--weld)", title: "Add rate limiting to login, 5 attempts per minute per IP",
+    said: "Now I'll call the limiter at the top of login so blocked IPs never reach the database." },
+  audit: { c: "var(--woad)", title: "Log every failed login so security can audit them",
+    said: "I'll write one audit line per failure with the reason, but never the password." },
+};
+const L = [
+  ["rate", 'import { allow } from "./rate_limit";'],
+  ["audit", 'import { audit } from "./audit";'],
+  [null, ""],
+  ["base", "export function login(user: string, password: string, token: Token, ip: string) {"],
+  ["rate", "  if (!allow(ip)) {"],
+  ["audit", '    audit("login.blocked", { user, ip });'],
+  ["rate", '    throw new HttpError(429, "too many attempts");'],
+  ["rate", "  }"],
+  ["auth", "  if (token.expiresAt < Date.now()) {"],
+  ["audit", '    audit("login.expired", { user, ip });'],
+  ["auth", '    throw new HttpError(401, "session expired, sign in again");', "A teammate reworded this message by hand afterwards."],
+  ["auth", "  }"],
+  ["base", "  return db.users.find(user, password);"],
+  ["base", "}"],
+];
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const code = document.getElementById("code"), why = document.getElementById("why");
+code.innerHTML = L.map(([who, src], i) => {
+  const dye = who === "base" ? '<span class="dye base"></span>' : `<span class="dye" style="--c:${who && T[who] ? T[who].c : "transparent"}"></span>`;
+  return `<li><button type="button" aria-pressed="false" data-i="${i}">${dye}<span class="n">${i + 1}</span><span class="src">${esc(src) || " "}</span></button></li>`;
+}).join("");
+function show(i) {
+  const [who, , note] = L[i];
+  code.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.i === i)));
+  if (!who) { why.innerHTML = `<p class="hint">Line ${i + 1} is blank.</p>`; return; }
+  if (who === "base") {
+    why.innerHTML = `<div class="head" style="--c:var(--warp)"><h3>From git</h3><div class="meta">Line ${i + 1}, imported from the last commit before any agent edit</div></div>`;
+    return;
+  }
+  const t = T[who];
+  why.innerHTML = `<div class="head" style="--c:${t.c}"><h3>${esc(t.title)}</h3><div class="meta">Line ${i + 1}, written by claude-code</div></div>
+    <dl><dt>You asked</dt><dd>${esc(t.title)}</dd><dt>The agent said</dt><dd>${esc(t.said)}</dd>${note ? `<dt>After that</dt><dd>${esc(note)}</dd>` : ""}</dl>`;
+}
+code.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); });
+show(8);
+
+document.getElementById("copy").addEventListener("click", async (e) => {
+  try { await navigator.clipboard.writeText(document.getElementById("cmd").textContent); e.target.textContent = "Copied"; }
+  catch { e.target.textContent = "Select and copy"; }
+  setTimeout(() => (e.target.textContent = "Copy"), 1800);
+});
+</script>
+</body>
+</html>

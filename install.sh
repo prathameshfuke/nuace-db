@@ -9,7 +9,7 @@ case "$(uname -s)-$(uname -m)" in
   Darwin-x86_64)              TARGET=x86_64-apple-darwin ;;
   Linux-x86_64)               TARGET=x86_64-unknown-linux-musl ;;
   Linux-aarch64|Linux-arm64)  TARGET=aarch64-unknown-linux-musl ;;
-  *) echo "No prebuilt binary for $(uname -sm). Use: cargo install nuace-db" >&2; exit 1 ;;
+  *) echo "No prebuilt binary for $(uname -sm). Use: cargo install --git https://github.com/$REPO" >&2; exit 1 ;;
 esac
 
 mkdir -p "$BIN_DIR"

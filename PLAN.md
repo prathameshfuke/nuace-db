@@ -36,7 +36,7 @@ descriptions and CRDT research (Eg-walker / Fugue via Loro). No Zed code is used
 - [x] Git-native sync via refs/nuace/db
 - [x] MCP server
 - [x] UI: timeline, replay, provenance
-- [ ] Landing page + README visuals
+- [x] Landing page + README visuals
 - [ ] End-to-end check script, release workflow green, tag v0.2.0
 
 ## Rules

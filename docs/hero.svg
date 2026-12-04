@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" role="img" aria-label="nuace-db: each line of src/auth.ts is coloured by the agent session that wrote it; line 9 shows the prompt and reasoning behind it">
+<defs><pattern id="twill" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="#ffffff" opacity=".025"/></pattern><pattern id="warp" width="4" height="6" patternUnits="userSpaceOnUse"><rect width="4" height="3" fill="#5a6585"/></pattern></defs>
+<rect width="1200" height="660" rx="14" fill="#1d2742"/><rect width="1200" height="660" rx="14" fill="url(#twill)"/>
+<text x="28" y="40" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="22" font-weight="600" fill="#ece7dc" >nuace-db</text>
+<text x="138" y="40" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="400" fill="#a9a6a0" >payments-api</text>
+<line x1="0" y1="62" x2="1200" y2="62" stroke="#33406a"/>
+<text x="270" y="40" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="14" fill="#a9a6a0"><tspan fill="#ece7dc" font-weight="600">3</tspan> threads</text>
+<text x="350.4" y="40" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="14" fill="#a9a6a0"><tspan fill="#ece7dc" font-weight="600">7</tspan> deltas</text>
+<text x="423.59999999999997" y="40" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="14" fill="#a9a6a0"><tspan fill="#ece7dc" font-weight="600">4</tspan> by agents</text>
+<text x="518.4" y="40" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="14" fill="#a9a6a0"><tspan fill="#ece7dc" font-weight="600">2</tspan> commits</text>
+<rect x="900" y="20" width="272" height="30" rx="6" fill="#161e35" stroke="#33406a"/><text x="912" y="40" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="14" font-weight="400" fill="#a9a6a0" >Search every conversation</text>
+<rect x="0" y="63" width="250" height="523" fill="#161e35" opacity=".35"/><line x1="250" y1="63" x2="250" y2="586" stroke="#33406a"/>
+<text x="24" y="98" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="14" font-weight="600" fill="#a9a6a0" >Threads</text>
+<circle cx="31" cy="125" r="6" fill="#d6a531"/>
+<text x="46" y="130" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="400" fill="#ece7dc" >Add rate limiting to</text>
+<text x="46" y="150" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="400" fill="#ece7dc" >login, 5 attempts per</text>
+<text x="46" y="170" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="400" fill="#ece7dc" >minute per IP</text>
+<circle cx="31" cy="207" r="6" fill="#5e93cf"/>
+<text x="46" y="212" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="400" fill="#ece7dc" >Log every failed login</text>
+<text x="46" y="232" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="400" fill="#ece7dc" >so security can audit</text>
+<text x="46" y="252" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="400" fill="#ece7dc" >them</text>
+<circle cx="31" cy="289" r="6" fill="#c9503f"/>
+<text x="46" y="294" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="400" fill="#ece7dc" >Login should reject</text>
+<text x="46" y="314" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="400" fill="#ece7dc" >expired tokens instead</text>
+<text x="46" y="334" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="400" fill="#ece7dc" >of letting them through</text>
+<text x="24" y="384" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="14" font-weight="600" fill="#a9a6a0" >Files</text>
+<rect x="0" y="398" width="249" height="28" fill="#24304f"/><text x="24" y="417" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#ece7dc" >src/auth.ts</text>
+<text x="24" y="447" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a9a6a0" >src/rate_limit.ts</text>
+<text x="280" y="98" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#ece7dc" >src/auth.ts</text>
+<rect x="266" y="118" width="5" height="27" fill="#d6a531"/>
+<text x="306" y="136" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">1</text>
+<text x="322" y="136" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">import { allow } from &quot;./rate_limit&quot;;</text>
+<rect x="266" y="145" width="5" height="27" fill="#5e93cf"/>
+<text x="306" y="163" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">2</text>
+<text x="322" y="163" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">import { audit } from &quot;./audit&quot;;</text>
+<text x="306" y="190" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">3</text>
+<text x="322" y="190" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve"></text>
+<rect x="266" y="199" width="5" height="27" fill="url(#warp)"/>
+<text x="306" y="217" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">4</text>
+<text x="322" y="217" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">export function login(user: string, password: string, to…</text>
+<rect x="266" y="226" width="5" height="27" fill="#d6a531"/>
+<text x="306" y="244" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">5</text>
+<text x="322" y="244" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">  if (!allow(ip)) {</text>
+<rect x="266" y="253" width="5" height="27" fill="#5e93cf"/>
+<text x="306" y="271" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">6</text>
+<text x="322" y="271" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">    audit(&quot;login.blocked&quot;, { user, ip });</text>
+<rect x="266" y="280" width="5" height="27" fill="#d6a531"/>
+<text x="306" y="298" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">7</text>
+<text x="322" y="298" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">    throw new HttpError(429, &quot;too many attempts&quot;);</text>
+<rect x="266" y="307" width="5" height="27" fill="#d6a531"/>
+<text x="306" y="325" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">8</text>
+<text x="322" y="325" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">  }</text>
+<rect x="262" y="334" width="520" height="27" fill="#24304f"/>
+<rect x="266" y="334" width="5" height="27" fill="#c9503f"/>
+<text x="306" y="352" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">9</text>
+<text x="322" y="352" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">  if (token.expiresAt &lt; Date.now()) {</text>
+<rect x="266" y="361" width="5" height="27" fill="#5e93cf"/>
+<text x="306" y="379" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">10</text>
+<text x="322" y="379" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">    audit(&quot;login.expired&quot;, { user, ip });</text>
+<rect x="266" y="388" width="5" height="27" fill="#c9503f"/>
+<text x="306" y="406" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">11</text>
+<text x="322" y="406" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">    throw new HttpError(401, &quot;session expired, sign in a…</text>
+<rect x="266" y="415" width="5" height="27" fill="#c9503f"/>
+<text x="306" y="433" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">12</text>
+<text x="322" y="433" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">  }</text>
+<rect x="266" y="442" width="5" height="27" fill="url(#warp)"/>
+<text x="306" y="460" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">13</text>
+<text x="322" y="460" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">  return db.users.find(user, password);</text>
+<rect x="266" y="469" width="5" height="27" fill="url(#warp)"/>
+<text x="306" y="487" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#6f7896" text-anchor="end">14</text>
+<text x="322" y="487" font-family="SF Mono, JetBrains Mono, Menlo, Consolas, monospace" font-size="13.5" fill="#ece7dc" xml:space="preserve">}</text>
+<rect x="800" y="63" width="400" height="523" fill="#161e35" opacity=".55"/><line x1="800" y1="63" x2="800" y2="586" stroke="#33406a"/>
+<text x="826" y="98" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="14" font-weight="600" fill="#a9a6a0" >Line 9</text>
+<rect x="826" y="116" width="4" height="266" fill="#c9503f"/>
+<text x="846" y="140" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="21" font-weight="600" fill="#ece7dc" >Login should reject expired tokens</text>
+<text x="846" y="166" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="21" font-weight="600" fill="#ece7dc" >instead of letting them through</text>
+<text x="846" y="194" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="13.5" font-weight="400" fill="#a9a6a0" >Edit by claude-code, 2026-12-04, delta 11072c.3</text>
+<text x="846" y="228" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="13.5" font-weight="400" fill="#a9a6a0" >You asked</text>
+<text x="846" y="252" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="16" font-weight="400" fill="#ece7dc" >Login should reject expired tokens instead of</text>
+<text x="846" y="274" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="16" font-weight="400" fill="#ece7dc" >letting them through</text>
+<text x="846" y="306" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="13.5" font-weight="400" fill="#a9a6a0" >The agent said</text>
+<text x="846" y="330" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="16" font-weight="400" fill="#ece7dc" >I&#x27;ll check the token&#x27;s expiry before looking up</text>
+<text x="846" y="352" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="16" font-weight="400" fill="#ece7dc" >the user, and return 401 so the client knows to</text>
+<text x="846" y="374" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="16" font-weight="400" fill="#ece7dc" >refresh.</text>
+<rect x="826" y="406" width="220" height="34" rx="6" fill="#24304f" stroke="#33406a"/><text x="842" y="428" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="14" font-weight="400" fill="#ece7dc" >Show the file at this moment</text>
+<rect x="0" y="586" width="1200" height="74" fill="#161e35"/><line x1="0" y1="586" x2="1200" y2="586" stroke="#33406a"/>
+<circle cx="46" cy="623" r="20" fill="#24304f" stroke="#33406a"/><path d="M41 614 L55 623 L41 632 Z" fill="#ece7dc"/>
+<rect x="88" y="602" width="26" height="34" rx="3" fill="#5a6585"/>
+<rect x="118" y="602" width="26" height="34" rx="3" fill="#c9503f"/>
+<rect x="148" y="602" width="26" height="34" rx="3" fill="#3b4566"/>
+<rect x="178" y="602" width="26" height="34" rx="3" fill="#7a6a3e"/>
+<rect x="208" y="602" width="26" height="34" rx="3" fill="#bdb6a6"/>
+<rect x="238" y="602" width="26" height="34" rx="3" fill="#d6a531"/>
+<rect x="268" y="602" width="26" height="34" rx="3" fill="#5e93cf"/>
+<circle cx="281" cy="646" r="3" fill="#ece7dc"/>
+<text x="1172" y="620" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="15" font-weight="600" fill="#ece7dc" text-anchor="end">Now</text><text x="1172" y="640" font-family="Iowan Old Style, Charter, Palatino Linotype, Palatino, Georgia, serif" font-size="13" font-weight="400" fill="#a9a6a0" text-anchor="end">latest version</text>
+</svg>
