@@ -30,11 +30,11 @@ descriptions and CRDT research (Eg-walker / Fugue via Loro). No Zed code is used
 
 ## Checklist (update as you go)
 - [x] MVP v0.1 (git notes) shipped and pushed
-- [ ] Engine on Loro (store, deltas, anchors) + tests
-- [ ] Capture hooks (prompt, pre/post edit, commit) + init
-- [ ] CLI: why, log, threads, thread, search, show
-- [ ] Git-native sync via refs/nuace/db
-- [ ] MCP server
+- [x] Engine on Loro (store, deltas, anchors) + tests
+- [x] Capture hooks (prompt, pre/post edit, commit) + init
+- [x] CLI: why, log, threads, thread, search, show
+- [x] Git-native sync via refs/nuace/db
+- [x] MCP server
 - [ ] UI: timeline, replay, provenance
 - [ ] Landing page + README visuals
 - [ ] End-to-end check script, release workflow green, tag v0.2.0
