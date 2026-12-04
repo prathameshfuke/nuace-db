@@ -1,10 +1,62 @@
+<div align="center">
+
+<img src="docs/logo.svg" width="96" alt="nuace-db logo: two commits joined by coloured stitches">
+
 # nuace-db
 
 **`git blame` tells you who. `git why` tells you why.**
 
-AI agents now write a big share of the code in most repos, and the reasoning behind each line disappears as soon as the chat window closes. nuace-db is version control for the work between commits: every edit an agent or a person makes becomes a delta with a permanent ID, linked to the prompt and reasoning that produced it, and stored inside your git repo.
+Version control for the work between commits: every edit an AI agent or a person makes,
+with the prompt and reasoning behind it, kept inside your git repo.
 
-![nuace-db: each line of a file is coloured by the agent session that wrote it, and clicking a line shows the prompt and the agent's reasoning](docs/hero.svg)
+[Website](https://prathameshfuke.github.io/nuace-db/) ·
+[Install](#install) ·
+[How it works](#how-it-works) ·
+[Architecture](https://prathameshfuke.github.io/nuace-db/diagrams/architecture.html)
+
+[![release](https://img.shields.io/github/v/release/prathameshfuke/nuace-db?color=5e93cf&label=release)](https://github.com/prathameshfuke/nuace-db/releases/latest)
+[![build](https://img.shields.io/github/actions/workflow/status/prathameshfuke/nuace-db/release.yml?label=build)](https://github.com/prathameshfuke/nuace-db/actions)
+[![license](https://img.shields.io/badge/license-MIT-d6a531)](LICENSE)
+
+</div>
+
+<br>
+
+![The nuace-db timeline: each line of a file is coloured by the agent session that wrote it, and clicking a line shows the prompt and the agent's reasoning](docs/hero.svg)
+
+## Why
+
+AI agents now write a large share of the code in most repos. The reasoning behind each line lives in a chat window, and it's gone as soon as the window closes. Six months later, nobody knows why a check exists, which prompt produced it, or whether a person changed it afterwards.
+
+nuace-db records that history as it happens:
+
+- **Every edit is a delta** with a permanent ID: agent edits, and the hand edits in between.
+- **Every delta links to its conversation**: the prompt, the agent's reasoning and the tool it used.
+- **Lines keep their history** when code moves, because each character remembers the delta that wrote it.
+- **It lives in git.** One file inside `.git`, shared through your normal remote. No server, no account.
+
+## Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/prathameshfuke/nuace-db/main/install.sh | sh
+```
+
+Prebuilt for macOS, Linux and Windows on the [releases page](https://github.com/prathameshfuke/nuace-db/releases/latest). Or build it yourself:
+
+```bash
+cargo install --git https://github.com/prathameshfuke/nuace-db
+```
+
+The binary is about 2 MB and runs only when a hook fires.
+
+## Quick start
+
+```bash
+cd your-repo
+nuace-db init        # start recording in this repo
+```
+
+Start a Claude Code session and let it edit something. Then ask about any line:
 
 ```
 $ git why src/auth.ts:11
@@ -18,34 +70,21 @@ src/auth.ts:11  throw new HttpError(401, "session expired, sign in again");
     reason  I'll check the token's expiry before looking up the user, and return 401 so the client knows to refresh.
 ```
 
-- **No server and no account.** History is one file inside `.git`, shared through your normal remote.
-- **Survives rebase, amend and squash.** Deltas are tracked by stable ID, not by commit.
-- **One 2 MB binary**, written in Rust. It runs only when a hook fires.
-- **Invisible to teammates who don't use it.** The repo stays a normal git repo.
-
-## Install
+Or open the visual timeline:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/prathameshfuke/nuace-db/main/install.sh | sh
+nuace-db ui
 ```
 
-or `cargo install --git https://github.com/prathameshfuke/nuace-db`.
+`init` makes three changes, all inside the repo:
 
-## Set up a repo
+| Change | Where | Why |
+|---|---|---|
+| Claude Code hooks | `.claude/settings.json` | Records prompts and edits. Commit it so teammates record too. |
+| A post-commit hook | `.git/hooks/post-commit` | Records hand edits and marks each commit. |
+| The `git why` command | repo-local git alias | So `git why` works like any git command. |
 
-```bash
-cd your-repo
-nuace-db init
-```
-
-`init` makes three changes:
-- **Claude Code hooks** in `.claude/settings.json`. Commit that file so your teammates' agents record too.
-- **A `post-commit` hook**, which links each commit to the deltas it contains.
-- **The `git why` command**, added as a repo-local git alias.
-
-From then on, every prompt, every agent edit and every hand edit in between is recorded.
-
-## Use
+## Commands
 
 | Command | What it does |
 |---|---|
@@ -56,25 +95,27 @@ From then on, every prompt, every agent edit and every hand edit in between is r
 | `nuace-db search <words>` | Search every conversation |
 | `nuace-db show <delta> [file]` | A file exactly as it was right after a delta |
 | `nuace-db ui` | The visual timeline in your browser |
-| `nuace-db sync` | Merge history with `origin`, on `refs/nuace/db` |
+| `nuace-db sync` | Share history through `origin`, on `refs/nuace/db` |
 | `nuace-db mcp` | An MCP server, so agents can ask why before changing code |
 
 ### The visual timeline
 
-`nuace-db ui` opens a local page with the whole history of the repo:
-- **Every line is coloured by the session that wrote most of it.** Click a line to see the prompt, the agent's reasoning and when it happened.
-- **Replay.** Press play, or step with the arrow keys, to watch a file being written edit by edit, agents and people alike.
-- **Search** across every conversation recorded in the repo.
+`nuace-db ui` opens a local page with the repo's whole history:
 
-It runs on `127.0.0.1` only and needs no internet connection.
+- **Every line is coloured by the session that wrote most of it.** Click a line to see the prompt, the reasoning and when it happened.
+- **Replay** a file edit by edit with the play button or the arrow keys.
+- **Live:** new edits appear while an agent works, without reloading.
+- **Search** across every conversation in the repo.
 
-### Give your agent memory of why
+It listens on `127.0.0.1` only and rejects requests addressed to any other host.
+
+### Give your agents memory of why
 
 ```bash
 claude mcp add nuace-db -- nuace-db mcp
 ```
 
-The MCP server offers `why`, `search`, `thread` and `log` tools, so an agent can check why a line exists before it changes it.
+The MCP server offers `why`, `search`, `thread` and `log`, so an agent can check why a line exists before it rewrites it.
 
 ### Share with your team
 
@@ -82,28 +123,61 @@ The MCP server offers `why`, `search`, `thread` and `log` tools, so an agent can
 nuace-db sync
 ```
 
-`sync` fetches `refs/nuace/db` from `origin`, merges it with your local history and pushes it back. Histories from different people merge without conflicts because the store is a CRDT. Git hosts treat the ref like any other, so there's nothing to set up.
+`sync` fetches `refs/nuace/db` from `origin`, merges it into your local history and pushes the result. Histories from different people merge without conflicts because the store is a CRDT. Any git host works; there's nothing to configure.
 
 ## How it works
 
-![Agent session, then capture hooks, then the .git/nuace-db store, then refs/nuace/db on your remote, then git why, log, search, the UI and MCP](docs/how.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
+  <img alt="Architecture: the developer prompts Claude Code; its hooks send events to Capture, which writes deltas into the Delta store inside .git. A post-commit hook marks commits. Queries, the timeline server and the MCP server read the store; Sync merges it with refs/nuace/db on the git remote." src="docs/architecture-light.png">
+</picture>
 
-1. **Capture.** Claude Code hooks pipe each prompt and edit to `nuace-db capture`. Before an edit, any hand changes to the file are recorded as a human delta; after it, the agent's change is recorded with the session's latest reasoning from the transcript.
-2. **Store.** Each file is a text in a [Loro](https://github.com/loro-dev/loro) CRDT document at `.git/nuace-db/db.loro`. Every insert has a permanent ID, so a character keeps pointing at the delta that wrote it, wherever the code moves.
-3. **Ask.** `git why` collects the IDs of a line's characters and maps them to their deltas, threads and messages.
-4. **Travel.** Any delta can be checked out as a past version of the file, which is how `show` and the UI's replay work.
-5. **Share.** `sync` stores a snapshot of the document in a git tree on `refs/nuace/db` and merges incoming snapshots.
+<sub>[Open the interactive diagram](https://prathameshfuke.github.io/nuace-db/diagrams/architecture.html), where every box links to the code it describes.</sub>
 
-Files your `.gitignore` excludes are never recorded, so secrets in `.env` stay out.
+1. **Capture.** Claude Code hooks pipe each prompt and edit to `nuace-db capture`. Before an edit, hand changes since the last record become a human delta. After it, the agent's change is recorded with the session's latest reasoning from the transcript.
+2. **Store.** Each file is a text in a [Loro](https://github.com/loro-dev/loro) CRDT document at `.git/nuace-db/db.loro`, saved atomically. Every insert has a permanent ID, so a character keeps pointing at the delta that wrote it wherever the code moves.
+3. **Commit.** The post-commit hook records any remaining hand edits and marks which version the commit captured. Commits are marks in the history, not boundaries, so rebase and amend never lose a delta.
+4. **Ask.** `git why` collects the IDs of a line's characters and maps them to their deltas, threads and messages.
+5. **Share.** `sync` stores the document as a git tree on `refs/nuace/db` and merges incoming snapshots.
 
-## Status
+### One edit's journey
 
-- **Claude Code** is supported today. Codex and Cursor hooks are next.
-- `scripts/e2e.sh` drives the real binary through three agent sessions, a hand edit, two commits and a sync to a second clone. CI runs it on every pull request.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/edit-journey-dark.png">
+  <img alt="Sequence: a prompt is recorded on UserPromptSubmit; before an edit, hand edits are recorded as a human delta; after the edit, nuace-db reads the new text and records an agent delta with its reasoning; a commit is marked; git why maps a line's op IDs back to deltas, prompts and reasons." src="docs/edit-journey-light.png">
+</picture>
+
+<sub>[Open the interactive diagram](https://prathameshfuke.github.io/nuace-db/diagrams/edit-journey.html).</sub>
+
+## Privacy
+
+- **Nothing leaves your machine** unless you run `nuace-db sync`, and then it goes only to your own git remote.
+- **Ignored files are never recorded.** Anything your `.gitignore` excludes, such as `.env`, is skipped.
+- **Long messages are capped** so a huge transcript can't bloat the store.
+
+## FAQ
+
+**Does it slow my agent down?** Each hook runs a 2 MB binary that records the change and exits; it never blocks the agent's tool call, even if something fails.
+
+**What if a teammate doesn't use it?** Their repo stays a normal git repo. History they make by hand appears as human deltas the next time someone with nuace-db records or commits.
+
+**Which agents are supported?** Claude Code today. Codex and Cursor hooks are next; the store and queries don't depend on the agent.
+
+**Why not git notes?** Notes attach to commits, but most of an agent's work happens between commits, and notes don't follow a line when code moves. nuace-db's first version used notes; deltas replaced them for exactly these reasons.
+
+## Development
+
+```bash
+cargo test                                # unit tests
+cargo build --release
+bash scripts/e2e.sh target/release/nuace-db   # end-to-end: three sessions, a hand edit, commits, MCP, sync
+```
+
+CI runs the tests on macOS, Linux and Windows, and the end-to-end script on Linux, for every pull request and release.
 
 ## Inspiration
 
-Zed's DeltaDB showed what version control for agent-written code could look like. nuace-db is an independent, open-source take on the idea that works with any editor and any git host.
+Zed's DeltaDB showed what version control for agent-written code could look like. nuace-db is an independent, open-source take on that idea that works with any editor and any git host.
 
 ## License
 

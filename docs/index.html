@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nuace-db: git blame tells you who. git why tells you why.</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <meta name="description" content="Open-source version control for the work between commits. nuace-db records the prompt and reasoning behind every line an AI agent writes, and keeps it inside your git repo.">
 <style>
 :root {
@@ -26,7 +27,11 @@ code, pre { font-family: var(--mono); }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
 
 nav { display: flex; align-items: baseline; gap: 24px; padding: 22px 0; }
-nav .mark { font-size: 22px; font-weight: 600; text-decoration: none; }
+nav .mark { font-size: 22px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+nav .mark img { width: 30px; height: 30px; }
+.figure { margin: 36px 0 0; }
+.figure img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--seam); }
+.figure figcaption { margin-top: 10px; font-size: 15px; color: var(--linen-dim); }
 nav .links { margin-left: auto; display: flex; gap: 22px; font-size: 16px; color: var(--linen-dim); }
 
 .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: start; padding: 56px 0 88px; }
@@ -99,7 +104,7 @@ footer { border-top: 1px solid var(--seam); padding: 32px 0 48px; color: var(--l
 <body>
 <div class="wrap">
   <nav>
-    <a class="mark" href="./">nuace-db</a>
+    <a class="mark" href="./"><img src="logo.svg" alt="">nuace-db</a>
     <div class="links">
       <a href="#how">How it works</a>
       <a href="#commands">Commands</a>
@@ -133,7 +138,23 @@ footer { border-top: 1px solid var(--seam); padding: 32px 0 48px; color: var(--l
       <p>Git stores what changed at each commit. nuace-db stores every step in between: each edit an agent or a person makes becomes a delta with a permanent ID, linked to the conversation that produced it.</p>
       <p>Deltas live in a CRDT, so a line keeps its history when code around it moves, and parallel histories from teammates merge without conflicts.</p>
     </div>
-    <img class="diagram" src="how.svg" alt="Agent session, then capture hooks, then the .git/nuace-db store, then refs/nuace/db on your remote, then git why, log, search, the UI and MCP.">
+    <figure class="figure">
+      <a href="diagrams/architecture.html"><img src="architecture-dark.png" alt="Architecture: the developer prompts Claude Code; its hooks send events to Capture, which writes deltas into the Delta store inside .git. A post-commit hook marks commits. Queries, the timeline server and the MCP server read the store; Sync merges it with refs/nuace/db on the git remote."></a>
+      <figcaption><a href="diagrams/architecture.html">Open the interactive architecture</a>, where every box links to the code it describes.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>One edit's journey</h2>
+    <div class="prose">
+      <p>Before an agent edits, anything you typed since the last record becomes a human delta. After it edits, the change is recorded with the agent's reasoning. Commits are marks in that history, and <code>git why</code> walks it back from any line.</p>
+    </div>
+    <figure class="figure">
+      <a href="diagrams/edit-journey.html"><img src="edit-journey-dark.png" alt="Sequence: a prompt is recorded on UserPromptSubmit; before an edit, hand edits are recorded as a human delta; after the edit, nuace-db reads the new text and records an agent delta with its reasoning; a commit is marked; git why maps a line's op IDs back to deltas, prompts and reasons." style="max-width:860px"></a>
+      <figcaption><a href="diagrams/edit-journey.html">Open the interactive sequence</a>.</figcaption>
+    </figure>
   </div>
 </section>
 

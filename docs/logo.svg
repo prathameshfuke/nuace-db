@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="nuace-db logo: two commits joined by a seam of coloured stitches, one per edit">
+  <rect width="512" height="512" rx="112" fill="#1d2742"/>
+  <!-- the warp between two commits -->
+  <path d="M150 256 H362" stroke="#5a6585" stroke-width="18" stroke-linecap="round"/>
+  <!-- every edit between them is a stitch, dyed by the session that made it -->
+  <g stroke-width="32" stroke-linecap="round">
+    <path d="M162 344 L198 168" stroke="#c9503f"/>
+    <path d="M214 344 L250 168" stroke="#d6a531"/>
+    <path d="M266 344 L302 168" stroke="#5e93cf"/>
+    <path d="M318 344 L354 168" stroke="#7fa66a"/>
+  </g>
+  <!-- the commits -->
+  <g fill="#1d2742" stroke="#ece7dc" stroke-width="28">
+    <circle cx="100" cy="256" r="44"/>
+    <circle cx="412" cy="256" r="44"/>
+  </g>
+</svg>
