@@ -138,12 +138,11 @@ fn file(root: &Path, path: &str, at: Option<&str>) -> io::Result<Value> {
     };
     let text = doc.get_text(container(path).as_str());
     let content = text.to_string();
-    let origins = store::line_origins(&text);
     let lines: Vec<Value> = store::lines(&content)
         .iter()
-        .zip(origins)
-        .map(|(line, op)| {
-            let d = op.and_then(|id| store.delta_of(id));
+        .zip(store::line_ops(&text))
+        .map(|(line, ops)| {
+            let d = store.line_owner(&ops);
             json!({"text": line, "delta": d.as_ref().map(|d| d.id.clone()),
                    "kind": d.as_ref().map(|d| d.meta.kind.clone()), "thread": d.as_ref().map(|d| d.meta.thread.clone())})
         })

@@ -52,7 +52,7 @@ pub fn line_deltas(store: &Store, file: &str, n: usize) -> io::Result<Option<Vec
     };
     let Some(idx) = idx else { return Ok(Some(vec![])) };
     let mut deltas: Vec<Delta> = Vec::new();
-    for op in store::line_ops(&text, idx) {
+    for op in store::line_ops(&text).into_iter().nth(idx).unwrap_or_default() {
         if let Some(d) = store.delta_of(op) {
             if !deltas.iter().any(|x| x.id == d.id) {
                 deltas.push(d);

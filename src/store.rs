@@ -388,6 +388,19 @@ impl Store {
         self.doc.get_change(op).map(|c| Delta::from_change(&c))
     }
 
+    /// The delta that wrote most of a line's characters; a tie goes to the newer one.
+    pub fn line_owner(&self, ops: &[ID]) -> Option<Delta> {
+        let mut tally: Vec<(Delta, usize)> = Vec::new();
+        for &op in ops {
+            let Some(d) = self.delta_of(op) else { continue };
+            match tally.iter_mut().find(|(x, _)| x.id == d.id) {
+                Some(t) => t.1 += 1,
+                None => tally.push((d, 1)),
+            }
+        }
+        tally.into_iter().max_by_key(|(d, n)| (*n, d.lamport, d.peer)).map(|(d, _)| d)
+    }
+
     /// The store as it was right after `delta`.
     pub fn fork_after(&self, delta: &Delta) -> io::Result<LoroDoc> {
         self.doc.fork_at(&Frontiers::from_id(delta.end())).map_err(other)
@@ -403,38 +416,23 @@ pub fn lines(s: &str) -> Vec<&str> {
     v
 }
 
-/// For each line, the op id that inserted its first non-blank character.
-pub fn line_origins(text: &LoroText) -> Vec<Option<ID>> {
+/// For each line, the op ids of its non-blank characters, in order.
+pub fn line_ops(text: &LoroText) -> Vec<Vec<ID>> {
     let s = text.to_string();
     let mut pos = 0;
     lines(&s)
         .into_iter()
         .map(|line| {
-            let n = line.chars().count();
-            let lead = line.chars().take_while(|c| c.is_whitespace()).count();
-            let id = (lead < n).then(|| text.get_cursor(pos + lead, Side::Middle).and_then(|c| c.id)).flatten();
-            pos += n + 1;
-            id
+            let ids = line
+                .chars()
+                .enumerate()
+                .filter(|(_, c)| !c.is_whitespace())
+                .filter_map(|(i, _)| text.get_cursor(pos + i, Side::Middle).and_then(|c| c.id))
+                .collect();
+            pos += line.chars().count() + 1;
+            ids
         })
         .collect()
-}
-
-/// Every distinct op id that contributed a non-blank character to line `index`.
-pub fn line_ops(text: &LoroText, index: usize) -> Vec<ID> {
-    let s = text.to_string();
-    let all = lines(&s);
-    let Some(line) = all.get(index) else { return vec![] };
-    let start: usize = all[..index].iter().map(|l| l.chars().count() + 1).sum();
-    let mut ids = Vec::new();
-    for (i, ch) in line.chars().enumerate() {
-        if ch.is_whitespace() {
-            continue;
-        }
-        if let Some(id) = text.get_cursor(start + i, Side::Middle).and_then(|c| c.id) {
-            ids.push(id);
-        }
-    }
-    ids
 }
 
 #[cfg(test)]
@@ -449,6 +447,22 @@ pub mod tests {
         git(&dir, &["config", "user.email", "test@example.com"]).unwrap();
         git(&dir, &["config", "user.name", "Test"]).unwrap();
         fs::canonicalize(&dir).unwrap()
+    }
+
+    #[test]
+    fn a_line_belongs_to_whoever_wrote_most_of_it() {
+        let root = temp_repo("owner");
+        let s = Store::open(&root).unwrap();
+        let agent = Meta { kind: "agent".into(), thread: "s1".into(), file: "a.rs".into(), ..Default::default() };
+        let human = Meta { kind: "human".into(), file: "a.rs".into(), ..Default::default() };
+        s.ensure_base("a.rs").unwrap();
+        s.record("a.rs", "let x = 1;\nlet total = price * qty;\n", agent_peer("s1"), &agent).unwrap();
+        // the person keeps the first word of line 1 but rewrites the rest; line 2 gets a small tweak
+        s.record("a.rs", "let retries_before_giving_up = compute();\nlet total = price * qty * 2;\n", peer("human:x"), &human)
+            .unwrap();
+        let kinds: Vec<String> =
+            line_ops(&s.text("a.rs")).iter().map(|ops| s.line_owner(ops).unwrap().meta.kind).collect();
+        assert_eq!(kinds, ["human", "agent"]);
     }
 
     #[test]
@@ -468,7 +482,7 @@ pub mod tests {
         let s = Store::open_read(&root).unwrap();
         let text = s.text("a.rs");
         let kinds: Vec<String> =
-            line_origins(&text).into_iter().map(|id| s.delta_of(id.unwrap()).unwrap().meta.kind).collect();
+            line_ops(&text).iter().map(|ops| s.line_owner(ops).unwrap().meta.kind).collect();
         assert_eq!(kinds, ["human", "agent"]);
 
         let edits: Vec<Delta> = s.deltas().into_iter().filter(|d| d.is_edit()).collect();
