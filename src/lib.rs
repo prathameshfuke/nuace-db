@@ -4,6 +4,7 @@
 //! CRDT (Loro) next to your git repo and linked to the conversation that produced it.
 //! Git keeps commits; nuace-db keeps everything in between.
 
+pub mod ask;
 pub mod capture;
 pub mod mcp;
 pub mod query;

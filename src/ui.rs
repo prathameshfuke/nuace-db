@@ -79,6 +79,7 @@ pub fn api(root: &Path, path: &str, query: &str) -> Option<io::Result<Value>> {
     Some(match path {
         "api/state" => state(root),
         "api/file" => file(root, &param("path").unwrap_or_default(), param("at").as_deref()),
+        "api/ask" => crate::ask::ask(root, &param("q").unwrap_or_default()).map(|answer| json!({ "answer": answer })),
         _ => return None,
     })
 }

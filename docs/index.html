@@ -67,6 +67,7 @@ h1 span { display: block; color: var(--linen-dim); font-weight: 400; }
 .why .hint { color: var(--linen-dim); }
 
 section.band { padding: 80px 0; border-top: 1px solid var(--seam); }
+.walk { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 24px; border: 1px solid var(--seam); border-radius: 12px; background: #161e35; }
 h2 { font-size: 32px; line-height: 1.2; font-weight: 600; margin: 0 0 18px; max-width: 22em; }
 .prose { max-width: 36em; color: var(--linen); }
 .prose p { margin: 0 0 16px; }
@@ -131,6 +132,14 @@ footer { border-top: 1px solid var(--seam); padding: 32px 0 48px; color: var(--l
   </div>
 </div>
 
+<section class="band" id="walkthrough">
+  <div class="wrap">
+    <h2>See it in 77 seconds</h2>
+    <p class="lede">Set up in one line, let an agent work, then ask why. Narrated with Sarvam AI.</p>
+    <video class="walk" controls preload="none" playsinline poster="walkthrough.jpg" src="walkthrough.mp4" aria-label="nuace-db walkthrough video, with captions burned in"></video>
+  </div>
+</section>
+
 <section class="band" id="how">
   <div class="wrap">
     <h2>Version control for the work between commits</h2>
@@ -163,19 +172,20 @@ footer { border-top: 1px solid var(--seam); padding: 32px 0 48px; color: var(--l
     <h2>Set it up in a minute</h2>
     <ol class="steps">
       <li>
-        <h3>Install</h3>
-        <p>One binary, no runtime. It only runs when a hook fires.</p>
+        <h3>Run one line in your project</h3>
+        <p>Installs the 2 MB binary and turns recording on in that project. Commit <code>.claude/settings.json</code>; teammates run the same line.</p>
         <pre>curl -fsSL …/install.sh | sh</pre>
       </li>
       <li>
-        <h3>Turn it on in a repo</h3>
-        <p>Adds Claude Code hooks, a post-commit hook and the <code>git why</code> alias. Commit <code>.claude/settings.json</code> so your team records too.</p>
-        <pre>nuace-db init</pre>
+        <h3>Work with your agent as usual</h3>
+        <p>Every prompt, every bit of reasoning and every edit is recorded as it happens. Nothing to remember, nothing to run.</p>
+        <pre>claude</pre>
       </li>
       <li>
-        <h3>Ask about any line</h3>
-        <p>See the prompt, the reasoning and every edit behind it, or open the visual timeline.</p>
-        <pre>git why src/auth.ts:9</pre>
+        <h3>Ask why</h3>
+        <p>About one line, or about anything in plain words. Or open the visual timeline.</p>
+        <pre>git why src/auth.ts:9
+nuace-db ask "why did auth change?"</pre>
       </li>
     </ol>
   </div>
@@ -191,6 +201,7 @@ footer { border-top: 1px solid var(--seam); padding: 32px 0 48px; color: var(--l
       <dt><code>nuace-db thread &lt;id&gt;</code></dt><dd>One session: prompts, reasoning and edits in order</dd>
       <dt><code>nuace-db search &lt;words&gt;</code></dt><dd>Search every conversation</dd>
       <dt><code>nuace-db show &lt;delta&gt; [file]</code></dt><dd>A file exactly as it was right after a delta</dd>
+      <dt><code>nuace-db ask &lt;question&gt;</code></dt><dd>Ask about the history in plain words; the answer cites threads and deltas</dd>
       <dt><code>nuace-db ui</code></dt><dd>The visual timeline: replay how a file was made</dd>
       <dt><code>nuace-db sync</code></dt><dd>Share history through your normal git remote</dd>
       <dt><code>nuace-db mcp</code></dt><dd>An MCP server, so agents can ask why before they change code</dd>

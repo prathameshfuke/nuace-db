@@ -4,7 +4,7 @@
 //! CRDT (Loro) next to your git repo and linked to the conversation that produced it.
 //! Git keeps commits; nuace-db keeps everything in between.
 
-use nuace_db::{capture, invalid, mcp, query, rel_path, repo_root, sync, ui};
+use nuace_db::{ask, capture, invalid, mcp, query, rel_path, repo_root, sync, ui};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
@@ -19,12 +19,15 @@ Ask
   nuace-db thread <id>          one session: prompts, reasoning and edits in order
   nuace-db search <words>       search every conversation
   nuace-db show <delta> [file]  a file exactly as it was right after a delta
+  nuace-db ask <question>       ask about the history in plain words (uses an LLM)
 See
   nuace-db ui [--port N]        open the visual timeline in your browser
 Share
   nuace-db sync                 merge history with origin (refs/nuace/db), no server needed
 Agents
-  nuace-db mcp                  MCP server with why / search / thread / log tools";
+  nuace-db mcp                  MCP server with why / search / thread / log tools
+Settings
+  nuace-db config NAME VALUE    save a setting, e.g. nuace-db config SARVAM_API_KEY <key>";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -72,6 +75,8 @@ fn run(args: &[String]) -> io::Result<()> {
             let r = root()?;
             out(query::show(&r, arg(1), opt_file(&r, 2)?.as_deref())?)
         }
+        "ask" => out(ask::ask(&root()?, &args[1..].join(" "))?),
+        "config" => ask::set(arg(1), arg(2)),
         "sync" => sync::sync(&root()?),
         "ui" => {
             let port = match arg(1) {

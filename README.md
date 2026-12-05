@@ -10,7 +10,8 @@ Version control for the work between commits: every edit an AI agent or a person
 with the prompt and reasoning behind it, kept inside your git repo.
 
 [Website](https://prathameshfuke.github.io/nuace-db/) ·
-[Install](#install) ·
+[Set up](#set-up-a-project-one-command) ·
+[Watch the walkthrough](https://prathameshfuke.github.io/nuace-db/#walkthrough) ·
 [How it works](#how-it-works) ·
 [Architecture](https://prathameshfuke.github.io/nuace-db/diagrams/architecture.html)
 
@@ -21,6 +22,10 @@ with the prompt and reasoning behind it, kept inside your git repo.
 </div>
 
 <br>
+
+[![Watch the 77-second walkthrough: setup in one line, an agent session, git why, the timeline and Ask](docs/walkthrough.jpg)](https://prathameshfuke.github.io/nuace-db/#walkthrough)
+
+<sub>▶ The 77-second walkthrough: one-line setup, an agent at work, `git why`, the timeline and Ask. Narrated with Sarvam AI. [Download the MP4](docs/walkthrough.mp4).</sub>
 
 ![The nuace-db timeline: each line of a file is coloured by the agent session that wrote it, and clicking a line shows the prompt and the agent's reasoning](docs/hero.svg)
 
@@ -35,28 +40,22 @@ nuace-db records that history as it happens:
 - **Lines keep their history** when code moves, because each character remembers the delta that wrote it.
 - **It lives in git.** One file inside `.git`, shared through your normal remote. No server, no account.
 
-## Install
+## Set up a project: one command
+
+Run this inside your project:
 
 ```bash
+cd your-project
 curl -fsSL https://raw.githubusercontent.com/prathameshfuke/nuace-db/main/install.sh | sh
 ```
 
-Prebuilt for macOS, Linux and Windows on the [releases page](https://github.com/prathameshfuke/nuace-db/releases/latest). Or build it yourself:
+It installs the 2 MB `nuace-db` binary and sets that project up to record. Commit the new `.claude/settings.json`, and teammates who clone the project only need to run the same line.
 
-```bash
-cargo install --git https://github.com/prathameshfuke/nuace-db
-```
+Already installed? Run `nuace-db init` in each new project. Prebuilt for macOS, Linux and Windows on the [releases page](https://github.com/prathameshfuke/nuace-db/releases/latest), or build it yourself with `cargo install --git https://github.com/prathameshfuke/nuace-db`.
 
-The binary is about 2 MB and runs only when a hook fires.
+## Use it
 
-## Quick start
-
-```bash
-cd your-repo
-nuace-db init        # start recording in this repo
-```
-
-Start a Claude Code session and let it edit something. Then ask about any line:
+Start a Claude Code session and work as usual. Then ask about any line:
 
 ```
 $ git why src/auth.ts:11
@@ -94,9 +93,11 @@ nuace-db ui
 | `nuace-db thread <id>` | One session: prompts, reasoning and edits in order |
 | `nuace-db search <words>` | Search every conversation |
 | `nuace-db show <delta> [file]` | A file exactly as it was right after a delta |
+| `nuace-db ask <question>` | Ask about the history in plain words; the answer cites threads and deltas |
 | `nuace-db ui` | The visual timeline in your browser |
 | `nuace-db sync` | Share history through `origin`, on `refs/nuace/db` |
 | `nuace-db mcp` | An MCP server, so agents can ask why before changing code |
+| `nuace-db config NAME VALUE` | Save a setting, such as an LLM key, for every repo |
 
 ### The visual timeline
 
@@ -108,6 +109,25 @@ nuace-db ui
 - **Search** across every conversation in the repo.
 
 It listens on `127.0.0.1` only and rejects requests addressed to any other host.
+
+### Ask in plain words
+
+```
+$ nuace-db ask "what changed in auth this week, and why?"
+On 2026-12-05, src/auth.ts changed in three ways. Thread e4d2a9c7 / delta 6e3f0b.3 added
+logging of every failed login so security can audit them without recording passwords.
+Thread b93f0d11 added rate limiting to login (5 attempts per minute per IP) ...
+```
+
+`ask` hands the recorded history (prompts, reasoning, edits and commits) to an LLM and answers only from it, citing the threads and deltas it used. In the timeline, type a question in the search box and press Enter; every cited id is a link.
+
+It works with [Sarvam](https://www.sarvam.ai) out of the box. Set your key once:
+
+```bash
+nuace-db config SARVAM_API_KEY <your key>
+```
+
+The key is saved in `~/.config/nuace-db/env`, readable only by you, and sent only to the LLM. Any OpenAI-style API works too: set `NUACE_LLM_URL`, `NUACE_LLM_KEY` and `NUACE_LLM_MODEL`. Without a key, everything except `ask` works as before.
 
 ### Give your agents memory of why
 

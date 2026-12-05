@@ -25,7 +25,7 @@ fn title<'a>(threads: &'a [Thread], id: &str) -> &'a str {
 
 /// The latest message of `role` in a delta's thread at or before the delta.
 pub fn context<'a>(messages: &'a [Message], d: &Delta, role: &str) -> Option<&'a Message> {
-    messages.iter().filter(|m| m.thread == d.meta.thread && m.role == role && m.ts as i64 <= d.ts).last()
+    messages.iter().rfind(|m| m.thread == d.meta.thread && m.role == role && m.ts as i64 <= d.ts)
 }
 
 /// The deltas that wrote line `n` (1-based) of `file`, newest first, as shown on disk.

@@ -29,14 +29,14 @@ button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--linen); outline-offset: 2px; border-radius: 3px; }
 
 header { display: flex; align-items: baseline; gap: 28px; padding: 14px 24px 12px; border-bottom: 1px solid var(--seam); }
-header h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: .01em; }
+header h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; }
 header h1 small { font-weight: 400; color: var(--linen-dim); font-size: 15px; margin-left: 10px; }
 header h1 #home { font-size: 15px; font-weight: 400; color: var(--linen-dim); margin-right: 18px; text-decoration: none; }
 header h1 #home:hover { color: var(--linen); }
 .stats { color: var(--linen-dim); font-size: 14px; display: flex; gap: 18px; }
 .stats b { color: var(--linen); font-weight: 600; }
 .search { margin-left: auto; }
-.search input { background: var(--cloth-deep); border: 1px solid var(--seam); border-radius: 6px; padding: 6px 10px; width: 260px; }
+.search input { background: var(--cloth-deep); border: 1px solid var(--seam); border-radius: 6px; padding: 6px 10px; width: clamp(220px, 30vw, 380px); }
 .search input::placeholder { color: var(--linen-dim); }
 
 main { display: grid; grid-template-columns: 260px minmax(0, 1fr) 380px; min-height: 0; }
@@ -90,6 +90,12 @@ aside h2, .reader h2 { font-size: 13px; font-weight: 600; color: var(--linen-dim
 .msg.edit button { background: none; border: 0; padding: 0; color: var(--linen); text-decoration: underline; text-decoration-color: var(--seam); cursor: pointer; font: 13px var(--mono); }
 .empty { color: var(--linen-dim); padding: 0 20px; }
 .empty code { font: 13px var(--mono); color: var(--linen); }
+.answer dd { margin: 4px 0 0; white-space: pre-wrap; line-height: 1.55; }
+.answer .cite { background: none; border: 0; padding: 0; font: 12.5px var(--mono); color: var(--linen); text-decoration: underline; text-decoration-color: var(--seam); cursor: pointer; }
+.answer .cite:hover { text-decoration-color: var(--linen); }
+.thinking { color: var(--linen-dim); }
+.thinking::after { content: "…"; animation: wait 1.2s steps(4) infinite; display: inline-block; width: 1em; overflow: hidden; vertical-align: bottom; }
+@keyframes wait { from { width: 0; } to { width: 1em; } }
 .jump { margin-top: 4px; background: var(--cloth-raised); border: 1px solid var(--seam); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 14px; }
 
 footer { border-top: 1px solid var(--seam); background: var(--cloth-deep); padding: 12px 24px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; }
@@ -116,7 +122,7 @@ footer { border-top: 1px solid var(--seam); background: var(--cloth-deep); paddi
 <header>
   <h1><a id="home" href="/" hidden>Repositories</a>nuace-db<small id="repo"></small></h1>
   <div class="stats" id="stats"></div>
-  <label class="search"><span hidden>Search conversations</span><input id="q" type="search" placeholder="Search every conversation" autocomplete="off"></label>
+  <label class="search"><span hidden>Search conversations, or ask a question</span><input id="q" type="search" placeholder="Search, or ask a question and press Enter" autocomplete="off" enterkeyhint="send"></label>
 </header>
 <main id="main">
   <aside>
@@ -333,6 +339,41 @@ $("q").oninput = () => {
     return `<div class="msg" style="border-left:3px solid ${t.color};padding-left:12px"><div class="who">${esc(t.title)}, ${m.role === "user" ? "you" : "agent"}</div><p>${esc(m.text.slice(0, 400))}</p></div>`;
   }).join("") || `<p class="empty">Nothing matches. Try fewer words.</p>`}</section>`;
 };
+
+// Enter asks: an LLM answers from the whole history, citing threads and deltas you can click.
+let asking = 0;
+$("q").onkeydown = async (e) => {
+  const q = $("q").value.trim();
+  if (e.key !== "Enter" || !q || !S) return;
+  e.preventDefault();
+  const mine = ++asking;
+  $("main").classList.add("reading");
+  $("reader").innerHTML = `<section><h2>Asking</h2><div class="card"><h3>${esc(q)}</h3><p class="thinking">Reading the history</p></div></section>`;
+  let html;
+  try {
+    const { answer } = await api(`api/ask?q=${encodeURIComponent(q)}`);
+    html = `<dl class="said answer"><dt>Answer from the recorded history</dt><dd>${cite(esc(answer))}</dd></dl>`;
+  } catch (err) {
+    html = `<p class="empty" style="padding:8px 0 0;white-space:pre-wrap">${esc(err.message)}</p>`;
+  }
+  if (mine !== asking) return; // a newer question replaced this one
+  $("reader").innerHTML = `<section><h2>Ask</h2><div class="card"><h3>${esc(q)}</h3>${html}</div></section>`;
+  for (const b of $("reader").querySelectorAll(".cite")) {
+    b.onclick = () => (b.dataset.t ? toggleThread(b.dataset.t) : travel(+b.dataset.i));
+  }
+};
+
+// Thread ids (8 chars) and delta ids (6 chars, a dot, a number) in an answer become links.
+function cite(html) {
+  return html.replace(/\b([0-9a-f]{6,})\.(\d+)\b|\b([0-9a-z-]{8})\b/gi, (m, peer, c, tid) => {
+    if (tid) {
+      const t = S.threads.find((x) => x.id.startsWith(tid));
+      return t ? `<button class="cite" data-t="${esc(t.id)}" style="color:${t.color}">${m}</button>` : m;
+    }
+    const d = S.deltas.find((x) => shortId(x.id) === shortId(`${peer}.${c}`));
+    return d ? `<button class="cite" data-i="${d.i}">${m}</button>` : m;
+  });
+}
 
 if (location.pathname.startsWith("/r/")) $("home").hidden = false; // inside the desktop app
 boot().catch((e) => { $("reader").innerHTML = `<p class="empty">Couldn't load the history: ${esc(e.message)}</p>`; });
