@@ -123,7 +123,7 @@ Thread b93f0d11 added rate limiting to login (5 attempts per minute per IP) ...
 
 `ask` is an optional shortcut for the terminal and the timeline. It hands the recorded history (prompts, reasoning, edits and commits) to an LLM and answers only from it, citing the threads and deltas it used. In the timeline, type a question in the search box and press Enter; every cited id is a link.
 
-It uses **your own key**, with any OpenAI-style API:
+It uses **your own key**, with any OpenAI-style API. The first time you ask in the timeline (or the desktop app), the Ask panel shows a short form for it. Or set it from the terminal:
 
 ```bash
 nuace-db config NUACE_LLM_URL https://api.openai.com/v1/chat/completions

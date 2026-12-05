@@ -127,6 +127,21 @@ fn setting(name: &str) -> Option<String> {
     })
 }
 
+/// The timeline's "use your own key" form: an OpenAI-style endpoint, model and key, saved like `config`.
+pub fn save_llm(url: &str, model: &str, key: &str) -> io::Result<()> {
+    let (url, model, key) = (url.trim(), model.trim(), key.trim());
+    let local = ["http://localhost", "http://127.0.0.1"].iter().any(|p| url.starts_with(p)); // e.g. Ollama
+    if !(url.starts_with("https://") || local) {
+        return Err(invalid("the API URL must start with https:// (or http://localhost for a local model)"));
+    }
+    if model.is_empty() || key.is_empty() || key.contains(char::is_whitespace) {
+        return Err(invalid("fill in the model and the API key"));
+    }
+    set("NUACE_LLM_URL", url)?;
+    set("NUACE_LLM_MODEL", model)?;
+    set("NUACE_LLM_KEY", key)
+}
+
 /// `nuace-db config NAME VALUE`: save a setting for every repo, readable only by you.
 pub fn set(name: &str, value: &str) -> io::Result<()> {
     if name.is_empty() || !name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_') {
@@ -154,6 +169,15 @@ mod tests {
     use super::*;
     use crate::capture::capture;
     use crate::store::tests::temp_repo;
+
+    #[test]
+    fn key_form_rejects_unsafe_or_empty_settings() {
+        // Plain http to a remote host would send the key and history in the clear.
+        assert!(save_llm("http://evil.example/v1", "m", "k").is_err());
+        assert!(save_llm("https://api.openai.com/v1/chat/completions", "m", "").is_err());
+        assert!(save_llm("https://api.openai.com/v1/chat/completions", "", "k").is_err());
+        assert!(save_llm("ftp://x", "m", "k").is_err());
+    }
 
     #[test]
     fn history_includes_why_for_named_lines_and_the_session() {

@@ -80,6 +80,12 @@ aside h2, .reader h2 { font-size: 13px; font-weight: 600; color: var(--linen-dim
 .card h3 { margin: 0 0 2px; font-size: 18px; font-weight: 600; line-height: 1.3; }
 .card .meta { font-size: 13px; color: var(--linen-dim); }
 .card .meta code, .msg code { font: 12px var(--mono); }
+.keyform { display: grid; gap: 10px; margin-top: 10px; max-width: 460px; }
+.keyform label { display: grid; gap: 4px; font-size: 13px; color: var(--linen-dim); }
+.keyform input { background: var(--cloth-deep); border: 1px solid var(--seam); border-radius: 6px; padding: 6px 10px; color: var(--linen); }
+.keyform button { justify-self: start; border: 1px solid var(--seam); border-radius: 6px; padding: 6px 14px; background: var(--cloth-deep); cursor: pointer; }
+.keyform .err { color: #e07a6a; margin: 0; } .keyform .err:empty { display: none; }
+.keyform .note { font-size: 12px; color: var(--linen-dim); margin: 0; }
 .said { margin: 12px 0 0; }
 .said dt { font-size: 13px; color: var(--linen-dim); }
 .said dd { margin: 2px 0 10px; white-space: pre-wrap; }
@@ -152,7 +158,7 @@ const dye = (d) => (d && d.kind === "agent" && S.tmap[d.thread]?.color) || "";
 const thread = (id) => S.tmap[id] || { title: "Untitled session", color: "var(--undyed)", agent: "agent", created: 0 };
 
 async function api(path) {
-  const r = await fetch(path);
+  const r = await fetch(path, { headers: { "X-Nuace": "1" } });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
@@ -342,10 +348,14 @@ $("q").oninput = () => {
 
 // Enter asks: an LLM answers from the whole history, citing threads and deltas you can click.
 let asking = 0;
-$("q").onkeydown = async (e) => {
+$("q").onkeydown = (e) => {
   const q = $("q").value.trim();
   if (e.key !== "Enter" || !q || !S) return;
   e.preventDefault();
+  ask(q);
+};
+
+async function ask(q) {
   const mine = ++asking;
   $("main").classList.add("reading");
   $("reader").innerHTML = `<section><h2>Asking</h2><div class="card"><h3>${esc(q)}</h3><p class="thinking">Reading the history</p></div></section>`;
@@ -354,14 +364,33 @@ $("q").onkeydown = async (e) => {
     const { answer } = await api(`api/ask?q=${encodeURIComponent(q)}`);
     html = `<dl class="said answer"><dt>Answer from the recorded history</dt><dd>${cite(esc(answer))}</dd></dl>`;
   } catch (err) {
-    html = `<p class="empty" style="padding:8px 0 0;white-space:pre-wrap">${esc(err.message)}</p>`;
+    html = /needs your own LLM API key/.test(err.message) ? KEYFORM
+      : `<p class="empty" style="padding:8px 0 0;white-space:pre-wrap">${esc(err.message)}</p>`;
   }
   if (mine !== asking) return; // a newer question replaced this one
   $("reader").innerHTML = `<section><h2>Ask</h2><div class="card"><h3>${esc(q)}</h3>${html}</div></section>`;
   for (const b of $("reader").querySelectorAll(".cite")) {
     b.onclick = () => (b.dataset.t ? toggleThread(b.dataset.t) : travel(+b.dataset.i));
   }
-};
+  const form = $("reader").querySelector(".keyform");
+  if (form) form.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(form), p = new URLSearchParams({ url: f.get("url"), model: f.get("model"), key: f.get("key") });
+    try { await api(`api/key?${p}`); ask(q); }
+    catch (err) { form.querySelector(".err").textContent = err.message; }
+  };
+}
+
+// Shown when Ask has no key: each person brings their own; nuace-db ships with none.
+const KEYFORM = `<form class="keyform">
+  <p>Ask uses <b>your own</b> LLM key; nuace-db ships with none. Using Claude Code, Cursor or Codex? You don't need one:
+  run <code>claude mcp add nuace-db -- nuace-db mcp</code> and ask your agent.</p>
+  <label>API URL (any OpenAI-style API)<input name="url" required value="https://api.openai.com/v1/chat/completions"></label>
+  <label>Model<input name="model" required value="gpt-4o-mini"></label>
+  <label>API key<input name="key" type="password" required autocomplete="off" spellcheck="false"></label>
+  <button>Save and ask</button><p class="err"></p>
+  <p class="note">Saved on this computer in ~/.config/nuace-db/env, readable only by you, and sent only to the API above.</p>
+</form>`;
 
 // Thread ids (8 chars) and delta ids (6 chars, a dot, a number) in an answer become links.
 function cite(html) {

@@ -36,7 +36,7 @@ fn handle(root: &Path, port: u16, mut stream: TcpStream) -> io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut request = String::new();
     reader.read_line(&mut request)?;
-    let mut host = String::new();
+    let (mut host, mut ours) = (String::new(), false);
     loop {
         let mut h = String::new();
         if reader.read_line(&mut h)? == 0 || h.trim().is_empty() {
@@ -46,6 +46,7 @@ fn handle(root: &Path, port: u16, mut stream: TcpStream) -> io::Result<()> {
             if k.eq_ignore_ascii_case("host") {
                 host = v.trim().to_string();
             }
+            ours |= k.eq_ignore_ascii_case("x-nuace");
         }
     }
     // Only answer requests addressed to us: blocks DNS-rebinding pages from reading your prompts.
@@ -54,6 +55,11 @@ fn handle(root: &Path, port: u16, mut stream: TcpStream) -> io::Result<()> {
     }
     let target = request.split_whitespace().nth(1).unwrap_or("/");
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    // Other websites can send requests to 127.0.0.1 but can't add a custom header without our
+    // consent (CORS preflight), so this stops them asking, or swapping your LLM key and URL.
+    if path.starts_with("/api/") && !ours {
+        return respond(&mut stream, "403 Forbidden", "text/plain", b"forbidden");
+    }
     let result = match path {
         "/" => return respond(&mut stream, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes()),
         p => match api(root, p.trim_start_matches('/'), query) {
@@ -80,6 +86,9 @@ pub fn api(root: &Path, path: &str, query: &str) -> Option<io::Result<Value>> {
         "api/state" => state(root),
         "api/file" => file(root, &param("path").unwrap_or_default(), param("at").as_deref()),
         "api/ask" => crate::ask::ask(root, &param("q").unwrap_or_default()).map(|answer| json!({ "answer": answer })),
+        // ponytail: the key rides in a query string to this local server only (never logged, no-store).
+        "api/key" => crate::ask::save_llm(&param("url").unwrap_or_default(), &param("model").unwrap_or_default(), &param("key").unwrap_or_default())
+            .map(|()| json!({ "saved": true })),
         _ => return None,
     })
 }
