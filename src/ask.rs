@@ -1,8 +1,8 @@
 //! `ask`: answer a plain-language question about the history with an LLM.
 //!
 //! The history (sessions, prompts, reasoning, edits, commits) goes to any OpenAI-style chat API.
-//! Sarvam works out of the box with SARVAM_API_KEY; any other provider with NUACE_LLM_KEY,
-//! NUACE_LLM_URL and NUACE_LLM_MODEL. Calls go through the system `curl`, so the binary stays small.
+//! Each user brings their own key: NUACE_LLM_KEY with NUACE_LLM_URL and NUACE_LLM_MODEL, or SARVAM_API_KEY alone.
+//! Calls go through the system `curl`, so the binary stays small.
 
 use crate::store::Store;
 use crate::{cap, fmt_ts, invalid, other, query};
@@ -22,9 +22,10 @@ agent sessions (threads) with the user's prompts and the agent's reasoning, ever
 Answer only from the history given. When you state a fact, cite the thread id (8 characters) or delta id exactly as written. \
 If the history doesn't contain the answer, say so plainly. Be brief: a few sentences or a short list, plain text, no headings.";
 
-const NO_KEY: &str = "ask needs an LLM API key. Set one once with
-  nuace-db config SARVAM_API_KEY <key>
-or, for any OpenAI-style API, NUACE_LLM_KEY, NUACE_LLM_URL and NUACE_LLM_MODEL (as variables or with `nuace-db config`).";
+const NO_KEY: &str = "ask needs your own LLM API key (nuace-db ships with none).
+Using Claude Code, Cursor or Codex? Skip this: run `claude mcp add nuace-db -- nuace-db mcp` and ask your agent instead.
+Otherwise, for any OpenAI-style API, set NUACE_LLM_URL, NUACE_LLM_MODEL and NUACE_LLM_KEY with `nuace-db config NAME VALUE`
+(a Sarvam key also works alone: nuace-db config SARVAM_API_KEY <key>).";
 
 pub fn ask(root: &Path, question: &str) -> io::Result<String> {
     let question = question.trim();
@@ -129,7 +130,7 @@ fn setting(name: &str) -> Option<String> {
 /// `nuace-db config NAME VALUE`: save a setting for every repo, readable only by you.
 pub fn set(name: &str, value: &str) -> io::Result<()> {
     if name.is_empty() || !name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_') {
-        return Err(invalid("usage: nuace-db config NAME VALUE   (e.g. nuace-db config SARVAM_API_KEY sk_...)"));
+        return Err(invalid("usage: nuace-db config NAME VALUE   (e.g. nuace-db config NUACE_LLM_KEY <key>)"));
     }
     let file = config_file().ok_or_else(|| invalid("no home folder"))?;
     fs::create_dir_all(file.parent().unwrap())?;

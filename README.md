@@ -119,15 +119,19 @@ logging of every failed login so security can audit them without recording passw
 Thread b93f0d11 added rate limiting to login (5 attempts per minute per IP) ...
 ```
 
-`ask` hands the recorded history (prompts, reasoning, edits and commits) to an LLM and answers only from it, citing the threads and deltas it used. In the timeline, type a question in the search box and press Enter; every cited id is a link.
+**Already using Claude Code, Cursor or Codex? You don't need this, or any key.** Add the MCP server below and ask your own agent "why does this line exist?"; it reads the history and answers with the model you already use.
 
-It works with [Sarvam](https://www.sarvam.ai) out of the box. Set your key once:
+`ask` is an optional shortcut for the terminal and the timeline. It hands the recorded history (prompts, reasoning, edits and commits) to an LLM and answers only from it, citing the threads and deltas it used. In the timeline, type a question in the search box and press Enter; every cited id is a link.
+
+It uses **your own key**, with any OpenAI-style API:
 
 ```bash
-nuace-db config SARVAM_API_KEY <your key>
+nuace-db config NUACE_LLM_URL https://api.openai.com/v1/chat/completions
+nuace-db config NUACE_LLM_MODEL gpt-4o-mini
+nuace-db config NUACE_LLM_KEY <your key>
 ```
 
-The key is saved in `~/.config/nuace-db/env`, readable only by you, and sent only to the LLM. Any OpenAI-style API works too: set `NUACE_LLM_URL`, `NUACE_LLM_KEY` and `NUACE_LLM_MODEL`. Without a key, everything except `ask` works as before.
+A [Sarvam](https://www.sarvam.ai) key also works on its own: `nuace-db config SARVAM_API_KEY <your key>`. Keys are saved in `~/.config/nuace-db/env`, readable only by you, and sent only to the LLM you chose. nuace-db ships with no key of its own. Without one, everything except `ask` works as before.
 
 ### Give your agents memory of why
 

@@ -27,7 +27,7 @@ Share
 Agents
   nuace-db mcp                  MCP server with why / search / thread / log tools
 Settings
-  nuace-db config NAME VALUE    save a setting, e.g. nuace-db config SARVAM_API_KEY <key>";
+  nuace-db config NAME VALUE    save a setting, e.g. nuace-db config NUACE_LLM_KEY <key>";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
